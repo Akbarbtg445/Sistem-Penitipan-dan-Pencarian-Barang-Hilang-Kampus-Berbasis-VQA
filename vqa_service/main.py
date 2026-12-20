@@ -110,14 +110,11 @@ def ke_http_error(nama: str, err: Exception) -> HTTPException:
 
 def get_free_vision_models() -> list[str]:
     return [
-        "google/gemini-2.5-flash",
-        "google/gemini-2.0-flash-001",
+        "google/gemini-3.8-flash",  # berbayar: butuh saldo atau BYOK, kalau gagal lanjut ke bawah
+        "google/gemma-4-31b-it:free",
+        "google/gemma-4-26b-a4b-it:free",
+        "nvidia/nemotron-3.5-super-vl:free",
         "openrouter/free",
-        "google/gemma-3-27b-it:free",
-        "google/gemma-3-12b-it:free",
-        "qwen/qwen2.5-vl-72b-instruct:free",
-        "meta-llama/llama-3.2-11b-vision-instruct:free",
-        "mistralai/mistral-small-3.1-24b-instruct:free",
     ]
 
 
@@ -145,7 +142,7 @@ def call_vision_llm(messages: list, temperature: float = 0.2) -> str:
                     "temperature": temperature,
                     "max_tokens": 1500,
                 },
-                timeout=20,
+                timeout=40,
             )
             if resp.status_code == 200:
                 data = resp.json()
