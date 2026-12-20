@@ -144,7 +144,7 @@ export function validasiKehilangan(f, sekarang = Date.now()) {
 export function validasiTemuan(f, jumlahFoto, sekarang = Date.now()) {
   const kini = waktuWIB(sekarang);
   let jam = "";
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(f.jam)) jam = "Jam wajib diisi.";
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(f.jam)) jam = "Lengkapi jam, termasuk AM/PM jika ada.";
   else if (f.tanggal === kini.tanggal && f.jam > kini.jam) jam = "Jam tidak boleh melebihi waktu saat ini.";
 
   return ringkas({
