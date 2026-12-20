@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   ScanSearch,
   Upload,
+  Camera,
   Send,
   Sparkles,
   Loader2,
@@ -206,6 +207,10 @@ export default function Vqa() {
             <label className="btn-outline">
               <Upload size={14} /> {file ? "Ganti Foto" : "Pilih Foto"}
               <input type="file" accept={ACCEPT_FOTO} hidden onChange={pick} />
+            </label>
+            <label className="btn-outline khusus-hp">
+              <Camera size={14} /> Kamera
+              <input type="file" accept="image/*" capture="environment" hidden onChange={pick} />
             </label>
             <button className="btn-primary" disabled={!file || loading} onClick={analyze}>
               {loading ? <Loader2 size={15} className="spin" /> : <Sparkles size={15} />}

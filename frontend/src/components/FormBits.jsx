@@ -70,6 +70,14 @@ export function PhotoPicker({ files, setFiles, max = 3, label = "Unggah Foto" })
           <input type="file" accept={ACCEPT_FOTO} multiple hidden onChange={onPick} />
         </label>
       )}
+            {files.length < max && (
+        <label className="photo-add khusus-hp">
+          <Camera size={22} />
+          <strong>Ambil Foto</strong>
+          <span>Pakai kamera HP</span>
+          <input type="file" accept="image/*" capture="environment" hidden onChange={onPick} />
+        </label>
+      )}
       {urls.map((u, i) => (
         <div key={u} className="photo-thumb">
           <img src={u} alt={`Foto ${i + 1}`} />
