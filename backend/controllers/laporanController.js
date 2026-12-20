@@ -1,5 +1,5 @@
 const supabase = require('../config/supabase');
-const { ErrorPermintaan, STATUS_LAPORAN, cekId, kirimError, validasiLaporan } = require('../utils/validasi');
+const { ErrorPermintaan, STATUS_SELESAI, cekEmailKampus, cekId, kirimError, validasiLaporan } = require('../utils/validasi');
 
 // Upload foto yang sudah lolos bacaFoto() ke Supabase Storage bucket 'foto_barang'
 async function uploadFotoKeStorage(foto, folderPrefix) {
@@ -114,7 +114,7 @@ exports.ambilLaporan = async (req, res) => {
       image: item.foto_barang || '',
       reporterEmail: item.email_penemu || '-',
       status: item.status_barang || 'Menunggu Verifikasi',
-      tone: item.status_barang === 'TERVERIFIKASI' ? 'green' : 'yellow',
+      tone: ['TERVERIFIKASI', ...STATUS_SELESAI].includes(item.status_barang) ? 'green' : 'yellow',
     }));
 
     const formattedHilang = (resHilang.data || []).map((item) => ({
@@ -132,7 +132,7 @@ exports.ambilLaporan = async (req, res) => {
       image: item.foto_referensi || '',
       reporterEmail: item.email_pelapor || '-',
       status: item.status_laporan || 'MENCARI',
-      tone: 'yellow',
+      tone: STATUS_SELESAI.includes(item.status_laporan) ? 'green' : 'yellow',
     }));
 
     res.status(200).json({
@@ -147,27 +147,42 @@ exports.ambilLaporan = async (req, res) => {
 exports.ubahStatusLaporan = async (req, res) => {
   try {
     const { id } = req.params;
-    const { type, status } = req.body || {};
+    const { type, email } = req.body || {};
 
     if (!cekId(id)) throw new ErrorPermintaan('ID laporan tidak valid.');
     if (type !== 'lost' && type !== 'found') throw new ErrorPermintaan('Jenis laporan harus "lost" atau "found".');
-    if (status && !STATUS_LAPORAN[type].includes(status)) throw new ErrorPermintaan('Status laporan tidak valid.');
+    const emailSalah = cekEmailKampus(email);
+    if (emailSalah) throw new ErrorPermintaan(emailSalah);
 
     const isLost = type === 'lost';
     const namaTabel = isLost ? 'laporan_kehilangan' : 'barang_temuan';
     const kolomId = isLost ? 'id_laporan' : 'id_temuan';
     const kolomStatus = isLost ? 'status_laporan' : 'status_barang';
-    const nilaiStatus = status || (isLost ? 'DITEMUKAN' : 'DIAMBIL');
+    const kolomEmail = isLost ? 'email_pelapor' : 'email_penemu';
+
+    const { data: lama, error: cariError } = await supabase
+      .from(namaTabel)
+      .select('*')
+      .eq(kolomId, id)
+      .maybeSingle();
+    if (cariError) throw cariError;
+    if (!lama) throw new ErrorPermintaan('Laporan tidak ditemukan.', 404);
+    if (String(lama[kolomEmail] || '').toLowerCase() !== email.trim().toLowerCase()) {
+      throw new ErrorPermintaan('Hanya pelapor yang bisa mengubah status laporan ini.', 403);
+    }
+    if (STATUS_SELESAI.includes(lama[kolomStatus])) {
+      throw new ErrorPermintaan('Laporan ini sudah selesai.', 409);
+    }
 
     const { data, error } = await supabase
       .from(namaTabel)
-      .update({ [kolomStatus]: nilaiStatus })
+      .update({ [kolomStatus]: isLost ? 'DITEMUKAN' : 'DIAMBIL' })
       .eq(kolomId, id)
       .select()
       .maybeSingle();
-
     if (error) throw error;
-    if (!data) throw new ErrorPermintaan('Laporan tidak ditemukan.', 404);
+    if (!data) throw new ErrorPermintaan('Status gagal diubah. Periksa izin database.', 500);
+
     res.status(200).json({ status: 'success', data });
   } catch (error) {
     kirimError(res, 'update status', error);

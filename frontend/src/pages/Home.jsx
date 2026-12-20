@@ -10,7 +10,7 @@ import { items } from "../data/items";
 import { useReports } from "../context/ReportsContext";
 
 export default function Home() {
-  const { reports } = useReports();
+  const { reports, laporanSaya } = useReports();
   const [cat, setCat] = useState("all");
   const [query, setQuery] = useState("");
   const [newestFirst, setNewestFirst] = useState(true);
@@ -39,7 +39,7 @@ export default function Home() {
       <CategoryChips
         active={cat}
         onChange={setCat}
-        historyCount={reports.length}
+        historyCount={laporanSaya.length}
       />
       <StatCards />
 

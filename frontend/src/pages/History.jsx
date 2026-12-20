@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useReports } from "../context/ReportsContext";
+import { useAuth } from "../context/AuthContext";
 
 const tabs = [
   { id: "all", label: "Semua Aktivitas" },
@@ -22,7 +23,8 @@ const tabs = [
 ];
 
 export default function History() {
-  const { reports, fetchReports } = useReports();
+  const { laporanSaya: reports, fetchReports } = useReports();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -33,7 +35,10 @@ export default function History() {
   const targetId = searchParams.get("id");
 
   useEffect(() => {
-    if (!targetId) return;
+    if (!targetId) {
+      setSelectedReport(null);
+      return;
+    }
 
     // 1. Cari data lengkap dari ReportsContext
     if (reports.length > 0) {
@@ -78,13 +83,13 @@ export default function History() {
 
   const handleMarkCompleted = async (report) => {
     if (updatingStatus) return;
+    if (!window.confirm(`Yakin "${report.title}" sudah selesai? Status tidak bisa dikembalikan.`)) return;
     setUpdatingStatus(true);
     try {
-      const nextStatus = report.type === "lost" ? "DITEMUKAN" : "DIAMBIL";
       const res = await fetch(`/api/laporan/${report.id}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: report.type, status: nextStatus }),
+        body: JSON.stringify({ type: report.type, email: user?.email }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.message || "Gagal memperbarui status");

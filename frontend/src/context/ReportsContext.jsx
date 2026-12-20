@@ -1,9 +1,17 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useMemo } from "react";
+import { useAuth } from "./AuthContext";
 
 const ReportsContext = createContext();
 
 export function ReportsProvider({ children }) {
   const [reports, setReports] = useState([]);
+  const { user } = useAuth();
+
+  // Laporan milik pengguna yang sedang login (untuk Riwayat dan Profil)
+  const laporanSaya = useMemo(
+    () => reports.filter((r) => user?.email && r.reporterEmail === user.email),
+    [reports, user?.email]
+  );
 
   const fetchReports = async () => {
     try {
@@ -38,7 +46,7 @@ export function ReportsProvider({ children }) {
   };
 
   return (
-    <ReportsContext.Provider value={{ reports, addReport, fetchReports }}>
+    <ReportsContext.Provider value={{ reports, laporanSaya, addReport, fetchReports }}>
       {children}
     </ReportsContext.Provider>
   );

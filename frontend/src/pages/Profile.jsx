@@ -11,7 +11,7 @@ import "../styles/profile.css";
 
 export default function Profile() {
   const { user, logout } = useAuth();
-  const { reports } = useReports();
+  const { laporanSaya: reports } = useReports();
   const navigate = useNavigate();
 
   const initialData = {
