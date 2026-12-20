@@ -32,7 +32,7 @@ const KATEGORI = [
   
   const MAKS_FOTO_BYTE = 4 * 1024 * 1024;
   const STATUS_KLAIM = ['DISETUJUI', 'DITOLAK'];
-  const STATUS_SELESAI = ['DIKEMBALIKAN', 'DIAMBIL'];
+  const STATUS_SELESAI = ['DIKEMBALIKAN', 'DIAMBIL', 'DITEMUKAN'];
   const STATUS_LAPORAN = { lost: ['MENCARI', 'DITEMUKAN'], found: ['DIAMBIL'] };
   
   // Error yang pesannya aman dan memang ditujukan untuk pengguna
@@ -65,6 +65,7 @@ const KATEGORI = [
     if (!s) return wajib ? `${label} wajib diisi.` : '';
     if (s.length < min) return `${label} minimal ${min} karakter (sekarang ${s.length}).`;
     if (s.length > maks) return `${label} maksimal ${maks} karakter (sekarang ${s.length}).`;
+    if (/(\p{L})\1{5,}|lorem ipsum/iu.test(s)) return `${label} belum jelas, tuliskan dengan kata-kata.`;
     if (wajib && (!/\p{L}/u.test(s) || /^(.)\1+$/iu.test(s.replace(/\s/g, '')))) {
       return `${label} belum jelas, tuliskan dengan kata-kata.`;
     }
@@ -80,6 +81,17 @@ const KATEGORI = [
     return '';
   }
   
+  // Aplikasi ini khusus barang. Yang dicek kata pertama namanya, supaya "Dompet cowok" tetap boleh.
+const BUKAN_BARANG = /^(?:(?:telah|ada|di ?temukan|menemukan|nemu|kehilangan|hilang|dicari|mencari|seorang|seekor|sebuah|se?sosok)\s+)*(?:manusia|orang|cowok?|cewek?|laki-laki|pria|wanita|perempuan|bayi|balita|anak (?:kecil|hilang|laki-laki|perempuan)|mahasiswa|mahasiswi|dosen|pacar|jodoh|mantan|teman|kucing|anjing|hewan)(?![\p{L}-])/iu;
+
+function cekNamaBarang(nama) {
+  const salah = cekTeks(nama, 'Nama barang', BATAS.nama);
+  if (salah) return salah;
+  if (BUKAN_BARANG.test(nama.trim())) {
+    return 'Nama barang tidak valid.';
+  }
+  return '';
+}
   function cekTanggal(tanggal, label, sekarang = Date.now()) {
     if (!tanggal) return `${label} wajib diisi.`;
     const d = /^\d{4}-\d{2}-\d{2}$/.test(tanggal) ? new Date(`${tanggal}T00:00:00Z`) : null;
@@ -139,7 +151,7 @@ const KATEGORI = [
     }
   
     lemparJikaAda({
-      title: cekTeks(b.title, 'Nama barang', BATAS.nama),
+      title: cekNamaBarang(b.title),
       category: KATEGORI.includes(b.category) ? '' : 'Kategori tidak tersedia.',
       description: cekTeks(b.description, 'Ciri khusus', BATAS.ciri),
       place: cekTeks(b.place, 'Lokasi', BATAS.lokasi),
