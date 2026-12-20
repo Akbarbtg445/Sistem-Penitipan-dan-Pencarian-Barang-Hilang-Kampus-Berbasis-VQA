@@ -13,6 +13,7 @@ import {
   Palette,
   X,
 } from "lucide-react";
+import { ACCEPT_FOTO, BATAS, cekFoto, cekTeks } from "../utils/validasi";
 
 const API_URL = import.meta.env.VITE_API_URL || "";
 
@@ -60,11 +61,20 @@ export default function Vqa() {
     { from: "ai", text: "Unggah foto barang, lalu tanyakan apa saja tentang barang itu." },
   ]);
   const [q, setQ] = useState("");
+  const [error, setError] = useState("");
+  const [errorTanya, setErrorTanya] = useState("");
 
   const url = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
 
   const pick = (e) => {
-    setFile(e.target.files[0] || null);
+    const dipilih = e.target.files[0];
+    e.target.value = "";
+    if (!dipilih) return;
+    const salah = cekFoto(dipilih);
+    setError(salah);
+    if (salah) return;
+    setFile(dipilih);
+    setErrorTanya("");
     setResult(null);
     setMatches([]);
     setLostMatches([]);
@@ -75,6 +85,7 @@ export default function Vqa() {
     if (!file) return;
     try {
       setLoading(true);
+      setError("");
       const imageBase64 = await fileToBase64(file);
 
       const res = await fetch(`${API_URL}/api/vqa/analyze`, {
@@ -90,7 +101,7 @@ export default function Vqa() {
       setMatches(json.matches || []);
       setLostMatches(json.lostMatches || []);
     } catch (err) {
-      alert("Error VQA: " + err.message);
+      setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -98,13 +109,13 @@ export default function Vqa() {
 
   const ask = async (e) => {
     e.preventDefault();
-    if (!q.trim()) return;
-    if (!file) {
-      alert("Silakan unggah foto barang terlebih dahulu.");
-      return;
-    }
+    const salah = !file
+      ? "Unggah foto barang terlebih dahulu."
+      : cekTeks(q, "Pertanyaan", BATAS.pertanyaan);
+    setErrorTanya(salah);
+    if (salah) return;
 
-    const question = q;
+    const question = q.trim();
     setMessages((m) => [...m, { from: "me", text: question }]);
     setQ("");
 
@@ -186,7 +197,7 @@ export default function Vqa() {
                 <Upload size={28} />
                 <strong>Unggah foto barang</strong>
                 <span>PNG, JPG, atau WEBP</span>
-                <input type="file" accept="image/*" hidden onChange={pick} />
+                <input type="file" accept={ACCEPT_FOTO} hidden onChange={pick} />
               </label>
             )}
           </div>
@@ -194,13 +205,15 @@ export default function Vqa() {
           <div className="vqa-actions">
             <label className="btn-outline">
               <Upload size={14} /> {file ? "Ganti Foto" : "Pilih Foto"}
-              <input type="file" accept="image/*" hidden onChange={pick} />
+              <input type="file" accept={ACCEPT_FOTO} hidden onChange={pick} />
             </label>
             <button className="btn-primary" disabled={!file || loading} onClick={analyze}>
               {loading ? <Loader2 size={15} className="spin" /> : <Sparkles size={15} />}
               {loading ? "Menganalisis..." : "Analisis Foto"}
             </button>
           </div>
+
+          {error && <small className="ferror" role="alert">{error}</small>}
 
           {result && (
             <div className="vqa-result">
@@ -230,11 +243,13 @@ export default function Vqa() {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
+              maxLength={BATAS.pertanyaan[1]}
               placeholder="Tanyakan sesuatu tentang barang ini..."
               disabled={asking}
             />
             <button type="submit" aria-label="Kirim" disabled={asking}><Send size={16} /></button>
           </form>
+          {errorTanya && <small className="ferror" role="alert">{errorTanya}</small>}
         </section>
       </div>
 

@@ -1,30 +1,48 @@
 const supabase = require('../config/supabase');
+const { BATAS, ErrorPermintaan, bacaFoto, cekTeks, kirimError } = require('../utils/validasi');
 
 const PYTHON_VQA_URL =
   process.env.PYTHON_VQA_URL ||
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}/api/vqa/py` : 'http://127.0.0.1:8000');
 
+async function panggilPython(path, body) {
+  let pyRes;
+  try {
+    pyRes = await fetch(`${PYTHON_VQA_URL}/${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch (err) {
+    console.error('Layanan VQA tidak bisa dihubungi:', err.message);
+    throw new ErrorPermintaan('Layanan AI sedang tidak tersedia. Coba lagi nanti.', 502);
+  }
+  if (pyRes.ok) return pyRes.json();
+
+  const teks = await pyRes.text();
+  console.error(`Layanan VQA error ${pyRes.status}:`, teks.slice(0, 500));
+  if (pyRes.status === 400) {
+    let detail;
+    try { detail = JSON.parse(teks).detail; } catch { /* bukan JSON */ }
+    throw new ErrorPermintaan(typeof detail === 'string' ? detail : 'Foto tidak bisa diproses.');
+  }
+  throw new ErrorPermintaan('Layanan AI gagal memproses permintaan. Coba lagi nanti.', 502);
+}
+
 exports.analyzeVqa = async (req, res) => {
   try {
-    const { imageBase64, extraKeywords = [] } = req.body;
-    if (!imageBase64) {
-      return res.status(400).json({ status: 'error', message: 'Gambar wajib disertakan' });
+    const { imageBase64, extraKeywords = [] } = req.body || {};
+    if (!imageBase64) throw new ErrorPermintaan('Gambar wajib disertakan.');
+    bacaFoto(imageBase64);
+    if (!Array.isArray(extraKeywords) || extraKeywords.length > 10
+      || extraKeywords.some((k) => typeof k !== 'string' || k.length > 50)) {
+      throw new ErrorPermintaan('Kata kunci tambahan maksimal 10, masing-masing maksimal 50 karakter.');
     }
 
     // 1. Teruskan ke layanan Python VQA (main.py)
-    const pyRes = await fetch(`${PYTHON_VQA_URL}/analyze`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ imageBase64 }),
-    });
-
-    if (!pyRes.ok) {
-      const errText = await pyRes.text();
-      throw new Error(`Layanan VQA Python error: ${errText}`);
-    }
-
-    const pyJson = await pyRes.json();
+    const pyJson = await panggilPython('analyze', { imageBase64 });
     const hasil = pyJson.data;
+    if (!hasil) throw new ErrorPermintaan('Layanan AI tidak mengembalikan hasil. Coba lagi.', 502);
 
     // 2. Ambil barang_temuan & laporan_kehilangan dari Supabase secara paralel
     const [resTemuan, resHilang] = await Promise.all([
@@ -32,6 +50,7 @@ exports.analyzeVqa = async (req, res) => {
         .from('barang_temuan')
         .select('*')
         .neq('status_barang', 'DIAMBIL')
+        .neq('status_barang', 'DIKEMBALIKAN')
         .order('created_at', { ascending: false }),
       supabase
         .from('laporan_kehilangan')
@@ -39,6 +58,9 @@ exports.analyzeVqa = async (req, res) => {
         .eq('status_laporan', 'MENCARI')
         .order('created_at', { ascending: false }),
     ]);
+
+    if (resTemuan.error) throw resTemuan.error;
+    if (resHilang.error) throw resHilang.error;
 
     const semuaTemuan = resTemuan.data || [];
     const semuaHilang = resHilang.data || [];
@@ -79,7 +101,7 @@ exports.analyzeVqa = async (req, res) => {
           hit,
         };
       })
-      .filter((m) => m.hit > 0 || semuaTemuan.length <= 3)
+      .filter((m) => m.hit > 0)
       .sort((a, b) => b.hit - a.hit)
       .slice(0, 6);
 
@@ -106,7 +128,7 @@ exports.analyzeVqa = async (req, res) => {
           hit,
         };
       })
-      .filter((m) => m.hit > 0 || semuaHilang.length <= 4)
+      .filter((m) => m.hit > 0)
       .sort((a, b) => b.hit - a.hit)
       .slice(0, 6);
 
@@ -126,30 +148,20 @@ exports.analyzeVqa = async (req, res) => {
       lostMatches,
     });
   } catch (error) {
-    console.error('Error VQA Analyze:', error.message);
-    res.status(500).json({ status: 'error', message: error.message });
+    kirimError(res, 'VQA analyze', error);
   }
 };
 
 exports.askVqa = async (req, res) => {
   try {
-    const { imageBase64, question } = req.body;
-    if (!imageBase64 || !question) {
-      return res.status(400).json({ status: 'error', message: 'Gambar dan pertanyaan wajib diisi' });
-    }
+    const { imageBase64 } = req.body || {};
+    if (!imageBase64) throw new ErrorPermintaan('Gambar wajib disertakan.');
+    bacaFoto(imageBase64);
+    const pesanSalah = cekTeks(req.body.question, 'Pertanyaan', BATAS.pertanyaan);
+    if (pesanSalah) throw new ErrorPermintaan(pesanSalah);
+    const question = req.body.question.trim();
 
-    const pyRes = await fetch(`${PYTHON_VQA_URL}/ask`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ imageBase64, question }),
-    });
-
-    if (!pyRes.ok) {
-      const errText = await pyRes.text();
-      throw new Error(`Layanan VQA Python error: ${errText}`);
-    }
-
-    const pyJson = await pyRes.json();
+    const pyJson = await panggilPython('ask', { imageBase64, question });
 
     // Simpan log tanya jawab ke vqa_log
     await supabase.from('vqa_log').insert([{
@@ -165,7 +177,6 @@ exports.askVqa = async (req, res) => {
       answer: pyJson.answer,
     });
   } catch (error) {
-    console.error('Error VQA Ask:', error.message);
-    res.status(500).json({ status: 'error', message: error.message });
+    kirimError(res, 'VQA ask', error);
   }
 };

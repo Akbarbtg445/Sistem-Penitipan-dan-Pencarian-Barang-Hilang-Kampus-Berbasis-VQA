@@ -1,29 +1,23 @@
 const supabase = require('../config/supabase');
+const { ErrorPermintaan, STATUS_LAPORAN, cekId, kirimError, validasiLaporan } = require('../utils/validasi');
 
-// Helper untuk upload foto base64 ke Supabase Storage bucket 'foto_barang'
-async function uploadFotoKeStorage(imageBase64, folderPrefix) {
-  if (!imageBase64 || !imageBase64.startsWith('data:image')) {
-    return null;
-  }
+// Upload foto yang sudah lolos bacaFoto() ke Supabase Storage bucket 'foto_barang'
+async function uploadFotoKeStorage(foto, folderPrefix) {
+  if (!foto) return null;
 
-  const matches = imageBase64.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
-  if (!matches) return null;
-
-  const mimeType = matches[1];
-  const ext = mimeType.split('/')[1] || 'jpg';
-  const buffer = Buffer.from(matches[2], 'base64');
-  const fileName = `${folderPrefix}/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${ext}`;
+  const fileName = `${folderPrefix}/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${foto.ext}`;
 
   const { error: uploadError } = await supabase.storage
     .from('foto_barang')
-    .upload(fileName, buffer, {
-      contentType: mimeType,
+    .upload(fileName, foto.buffer, {
+      contentType: foto.mime,
       upsert: false,
     });
 
+  // Jangan lanjut menyimpan laporan seolah-olah fotonya berhasil masuk
   if (uploadError) {
     console.error('Gagal upload ke Storage:', uploadError.message);
-    return null;
+    throw new ErrorPermintaan('Foto gagal diunggah, laporan belum tersimpan. Coba lagi.', 502);
   }
 
   const { data: publicData } = supabase.storage
@@ -35,73 +29,44 @@ async function uploadFotoKeStorage(imageBase64, folderPrefix) {
 
 exports.buatLaporan = async (req, res) => {
   try {
-    const {
-      type,
-      title,
-      category,
-      warna,
-      color,
-      description,
-      place,
-      pickupAt,
-      date,
-      time,
-      catatan,
-      reporterEmail,
-      imageBase64,
-    } = req.body;
-
-    const isLost = type === 'lost';
+    const d = validasiLaporan(req.body);
+    const { isLost } = d;
     const namaTabel = isLost ? 'laporan_kehilangan' : 'barang_temuan';
-    const tanggalStr = date || new Date().toISOString().split('T')[0];
-    const jamStr = time && /^\d{2}:\d{2}/.test(time) ? `${time}:00`.slice(0, 8) : '00:00:00';
-    const waktuTimestamp = `${tanggalStr}T${jamStr}`;
+    const waktuTimestamp = `${d.date}T${d.time}:00`;
 
-    // Tolak jika tanggal/jam laporan berada di masa depan (WIB / UTC+7)
-    const waktuLaporanMs = new Date(`${waktuTimestamp}+07:00`).getTime();
-    const batasMaksimalMs = Date.now() + 5 * 60 * 1000;
-    if (!Number.isNaN(waktuLaporanMs) && waktuLaporanMs > batasMaksimalMs) {
-      return res.status(400).json({
-        status: 'error',
-        message: 'Tanggal dan waktu kejadian tidak boleh melebihi waktu saat ini.',
-      });
-    }
+    const uploadedUrl = await uploadFotoKeStorage(d.foto, isLost ? 'kehilangan' : 'temuan');
 
-    // Upload foto ke bucket 'foto_barang' jika user melampirkan foto
-    const folder = isLost ? 'kehilangan' : 'temuan';
-    const uploadedUrl = await uploadFotoKeStorage(imageBase64, folder);
-
-    const deskripsiLengkap = catatan
-      ? `${description || '-'} (Catatan: ${catatan})`
-      : description || '-';
+    const deskripsiLengkap = d.catatan
+      ? `${d.description} (Catatan: ${d.catatan})`
+      : d.description;
 
     const payload = isLost
       ? {
-          nama_barang: title,
-          kategori: category || 'Lainnya',
-          kategori_barang: (category || 'Lainnya').slice(0, 50),
-          warna_barang: (warna || color || 'Tidak disebutkan').slice(0, 50),
+          nama_barang: d.title,
+          kategori: d.category,
+          kategori_barang: d.category,
+          warna_barang: d.warna || 'Tidak disebutkan',
           ciri_khusus: deskripsiLengkap,
           deskripsi_ciri: deskripsiLengkap,
-          lokasi_hilang: (place || '-').slice(0, 255),
-          tanggal_hilang: tanggalStr,
+          lokasi_hilang: d.place,
+          tanggal_hilang: d.date,
           waktu_hilang: waktuTimestamp,
           foto_referensi: uploadedUrl || 'https://placehold.co/600x400?text=Foto+Referensi',
-          email_pelapor: reporterEmail || 'anonim@umy.ac.id',
+          email_pelapor: d.reporterEmail,
           status_laporan: 'MENCARI',
         }
       : {
-          nama_barang: title,
-          kategori: category || 'Lainnya',
-          kategori_barang: (category || 'Lainnya').slice(0, 50),
-          ciri_khusus: description || '-',
-          deskripsi_barang: description || '-',
-          lokasi_ditemukan: (place || '-').slice(0, 255),
-          pos_penyimpanan: pickupAt || 'Pos Satpam Induk',
-          tanggal_ditemukan: tanggalStr,
+          nama_barang: d.title,
+          kategori: d.category,
+          kategori_barang: d.category,
+          ciri_khusus: d.description,
+          deskripsi_barang: d.description,
+          lokasi_ditemukan: d.place,
+          pos_penyimpanan: d.pickupAt,
+          tanggal_ditemukan: d.date,
           waktu_ditemukan: waktuTimestamp,
-          foto_barang: uploadedUrl || 'https://placehold.co/600x400?text=Foto+Barang',
-          email_penemu: reporterEmail || 'anonim@umy.ac.id',
+          foto_barang: uploadedUrl,
+          email_penemu: d.reporterEmail,
           status_barang: 'MENUNGGU_VERIFIKASI',
         };
 
@@ -114,8 +79,7 @@ exports.buatLaporan = async (req, res) => {
     if (error) throw error;
     res.status(201).json({ status: 'success', data });
   } catch (error) {
-    console.error('Error simpan:', error.message);
-    res.status(500).json({ status: 'error', message: error.message });
+    kirimError(res, 'simpan laporan', error);
   }
 };
 
@@ -176,14 +140,18 @@ exports.ambilLaporan = async (req, res) => {
       data: [...formattedTemuan, ...formattedHilang],
     });
   } catch (error) {
-    res.status(500).json({ status: 'error', message: error.message });
+    kirimError(res, 'ambil laporan', error);
   }
 };
 
 exports.ubahStatusLaporan = async (req, res) => {
   try {
     const { id } = req.params;
-    const { type, status } = req.body;
+    const { type, status } = req.body || {};
+
+    if (!cekId(id)) throw new ErrorPermintaan('ID laporan tidak valid.');
+    if (type !== 'lost' && type !== 'found') throw new ErrorPermintaan('Jenis laporan harus "lost" atau "found".');
+    if (status && !STATUS_LAPORAN[type].includes(status)) throw new ErrorPermintaan('Status laporan tidak valid.');
 
     const isLost = type === 'lost';
     const namaTabel = isLost ? 'laporan_kehilangan' : 'barang_temuan';
@@ -196,12 +164,12 @@ exports.ubahStatusLaporan = async (req, res) => {
       .update({ [kolomStatus]: nilaiStatus })
       .eq(kolomId, id)
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (!data) throw new ErrorPermintaan('Laporan tidak ditemukan.', 404);
     res.status(200).json({ status: 'success', data });
   } catch (error) {
-    console.error('Error update status:', error.message);
-    res.status(500).json({ status: 'error', message: error.message });
+    kirimError(res, 'update status', error);
   }
 };

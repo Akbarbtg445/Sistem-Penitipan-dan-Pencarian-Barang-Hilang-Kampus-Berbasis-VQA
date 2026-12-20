@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { MapPin, Building2, Clock, Package, X, Send, CheckCircle2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { BATAS, cekTeks } from "../utils/validasi";
 
 export default function ItemCard({ item }) {
   const { user } = useAuth();
@@ -8,9 +9,16 @@ export default function ItemCard({ item }) {
   const [bukti, setBukti] = useState("");
   const [loading, setLoading] = useState(false);
   const [claimed, setClaimed] = useState(false);
+  const [error, setError] = useState("");
+
+  const status = String(item.status || "").toUpperCase();
+  const selesai = status === "DIKEMBALIKAN" || status === "DIAMBIL";
 
   const handleClaim = async (e) => {
     e.preventDefault();
+    const salah = cekTeks(bukti, "Bukti kepemilikan", BATAS.bukti);
+    setError(salah);
+    if (salah) return;
     try {
       setLoading(true);
       const res = await fetch("/api/klaim/ajukan", {
@@ -18,9 +26,9 @@ export default function ItemCard({ item }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id_temuan: item.id,
-          email_pengklaim: user?.email || "anonim@umy.ac.id",
-          nama_pengklaim: user?.name || "Mahasiswa UMY",
-          bukti_kepemilikan: bukti,
+          email_pengklaim: user?.email,
+          nama_pengklaim: user?.name,
+          bukti_kepemilikan: bukti.trim(),
         }),
       });
 
@@ -29,7 +37,7 @@ export default function ItemCard({ item }) {
 
       setClaimed(true);
     } catch (err) {
-      alert("Gagal Klaim: " + err.message);
+      setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -46,8 +54,8 @@ export default function ItemCard({ item }) {
               <Package size={40} />
             </div>
           )}
-          <span className="tag tag-yellow">Menunggu Pengambilan</span>
-          <span className="tag tag-green">Terverifikasi Satpam</span>
+          <span className="tag tag-yellow">{selesai ? "Sudah Dikembalikan" : "Menunggu Pengambilan"}</span>
+          {status === "TERVERIFIKASI" && <span className="tag tag-green">Terverifikasi Satpam</span>}
         </div>
 
         <div className="card-body">
@@ -70,9 +78,11 @@ export default function ItemCard({ item }) {
             </span>
             <button
               className="btn-primary btn-sm"
+              disabled={selesai}
               onClick={() => {
                 setClaimed(false);
                 setBukti("");
+                setError("");
                 setOpenClaim(true);
               }}
             >
@@ -99,7 +109,7 @@ export default function ItemCard({ item }) {
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleClaim}>
+              <form noValidate onSubmit={handleClaim}>
                 <div className="modal-head">
                   <div>
                     <span className="modal-eyebrow">VERIFIKASI KEPEMILIKAN</span>
@@ -127,11 +137,13 @@ export default function ItemCard({ item }) {
                     className="finput-solo"
                     rows={4}
                     required
-                    minLength={10}
+                    maxLength={BATAS.bukti[1]}
+                    aria-invalid={!!error}
                     value={bukti}
                     onChange={(e) => setBukti(e.target.value)}
                     placeholder="Contoh: Di dalam dompet terdapat KTM atas nama saya (NIM 2024...) dan stiker kecil di bagian dalam."
                   />
+                  {error && <small className="ferror" role="alert">{error}</small>}
                 </div>
 
                 <div className="modal-foot">

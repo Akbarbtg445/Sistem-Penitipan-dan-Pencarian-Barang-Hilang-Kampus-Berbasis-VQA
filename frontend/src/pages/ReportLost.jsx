@@ -1,58 +1,30 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
-import { Field, FormCard, PhotoPicker, ReporterCard, Steps, categories } from "../components/FormBits";
+import { Field, FormCard, PhotoPicker, ReporterCard, Steps, categories, fokusErrorPertama } from "../components/FormBits";
 import PreviewModal from "../components/PreviewModal";
-
-function getCurrentDateTimeLocal() {
-  const now = new Date();
-  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
-    now.getDate()
-  ).padStart(2, "0")}`;
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  return { todayStr, nowMinutes };
-}
-
-function hasFutureClockInRange(rangeText, nowMinutes) {
-  const matches = String(rangeText || "").match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/g);
-  if (!matches) return false;
-  return matches.some((token) => {
-    const [h, m] = token.split(/[:.]/).map(Number);
-    return h * 60 + m > nowMinutes;
-  });
-}
+import { BATAS, mundurHari, validasiKehilangan, waktuWIB } from "../utils/validasi";
 
 export default function ReportLost() {
   const navigate = useNavigate();
   const [files, setFiles] = useState([]);
   const [preview, setPreview] = useState(false);
+  const [dicoba, setDicoba] = useState(false); // error baru tampil setelah tombol kirim ditekan
   const [f, setF] = useState({
     nama: "", kategori: categories[0], ciri: "",
     lokasi: "", tglHilang: "", rentang: "", catatan: "",
   });
 
-  const { todayStr } = getCurrentDateTimeLocal();
+  const hariIni = waktuWIB().tanggal;
+  const err = dicoba ? validasiKehilangan(f) : {};
 
-  const set = (e) => {
-    const { name, value } = e.target;
-    if (name === "tglHilang") {
-      const current = getCurrentDateTimeLocal();
-      const clampedDate = value > current.todayStr ? current.todayStr : value;
-      setF({ ...f, tglHilang: clampedDate });
-      return;
-    }
-    setF({ ...f, [name]: value });
-  };
+  const set = (e) => setF({ ...f, [e.target.name]: e.target.value });
 
   const submit = (e) => {
     e.preventDefault();
-    const current = getCurrentDateTimeLocal();
-    if (f.tglHilang > current.todayStr) {
-      alert("Tanggal terakhir terlihat tidak boleh melebihi hari ini.");
-      return;
-    }
-    if (f.tglHilang === current.todayStr && hasFutureClockInRange(f.rentang, current.nowMinutes)) {
-      alert("Perkiraan rentang waktu hari ini tidak boleh melebihi jam saat ini.");
+    setDicoba(true);
+    if (Object.keys(validasiKehilangan(f)).length > 0) {
+      fokusErrorPertama(e.currentTarget);
       return;
     }
     setPreview(true);
@@ -102,13 +74,13 @@ export default function ReportLost() {
         </Link>
       </div>
 
-      <form className="form-layout" onSubmit={submit}>
+      <form className="form-layout" noValidate onSubmit={submit}>
         <div className="form-main">
           <FormCard num="1" title="Informasi Barang Hilang" subtitle="Tuliskan identitas utama barang.">
-            <Field label="Nama / Merek / Model Barang" required>
-              <input className="finput-solo" name="nama" value={f.nama} onChange={set} placeholder="Contoh: Laptop Asus Zenbook 14 OLED" required />
+            <Field label="Nama / Merek / Model Barang" required error={err.nama}>
+              <input className="finput-solo" name="nama" maxLength={BATAS.nama[1]} aria-invalid={!!err.nama} value={f.nama} onChange={set} placeholder="Contoh: Laptop Asus Zenbook 14 OLED" required />
             </Field>
-            <Field label="Kategori Barang" required>
+            <Field label="Kategori Barang" required error={err.kategori}>
               <select className="finput-solo" name="kategori" value={f.kategori} onChange={set}>
                 {categories.map((c) => <option key={c}>{c}</option>)}
               </select>
@@ -116,8 +88,8 @@ export default function ReportLost() {
           </FormCard>
 
           <FormCard num="2" title="Ciri Khusus & Bukti Validasi" subtitle="Ciri ini bersifat privat dan hanya dipakai untuk verifikasi.">
-            <Field label="Deskripsi Ciri Fisik Tersembunyi (Privat)" required hint="Ciri yang hanya diketahui pemilik, misalnya goresan, isi, atau stiker di bagian dalam.">
-              <textarea className="finput-solo" name="ciri" rows={4} value={f.ciri} onChange={set} required />
+            <Field label="Deskripsi Ciri Fisik Tersembunyi (Privat)" required error={err.ciri} hint="Minimal 20 karakter. Ciri yang hanya diketahui pemilik, misalnya goresan, isi, atau stiker di bagian dalam.">
+              <textarea className="finput-solo" name="ciri" rows={4} maxLength={BATAS.ciri[1]} aria-invalid={!!err.ciri} value={f.ciri} onChange={set} required />
             </Field>
             <Field label="Lampiran Foto Bukti Kepemilikan (opsional)" hint="Foto nota, box, atau foto lama bersama barang.">
               <PhotoPicker files={files} setFiles={setFiles} max={3} label="Tarik foto ke sini atau pilih berkas" />
@@ -125,27 +97,29 @@ export default function ReportLost() {
           </FormCard>
 
           <FormCard num="3" title="Lokasi & Estimasi Waktu Terakhir Terlihat" subtitle="Data ini membantu penelusuran CCTV dan area pos.">
-            <Field label="Lokasi Terakhir Terlihat di Kampus" required>
-              <input className="finput-solo" name="lokasi" value={f.lokasi} onChange={set} placeholder="Contoh: Perpustakaan Pusat Lantai 2" required />
+            <Field label="Lokasi Terakhir Terlihat di Kampus" required error={err.lokasi}>
+              <input className="finput-solo" name="lokasi" maxLength={BATAS.lokasi[1]} aria-invalid={!!err.lokasi} value={f.lokasi} onChange={set} placeholder="Contoh: Perpustakaan Pusat Lantai 2" required />
             </Field>
             <div className="frow">
-              <Field label="Tanggal Terakhir Terlihat" required>
+              <Field label="Tanggal Terakhir Terlihat" required error={err.tglHilang}>
                 <input
                   className="finput-solo"
                   type="date"
                   name="tglHilang"
                   value={f.tglHilang}
-                  max={todayStr}
+                  min={mundurHari(hariIni, BATAS.hariMundur)}
+                  max={hariIni}
+                  aria-invalid={!!err.tglHilang}
                   onChange={set}
                   required
                 />
               </Field>
-              <Field label="Perkiraan Rentang Waktu" required>
-                <input className="finput-solo" name="rentang" value={f.rentang} onChange={set} placeholder="Contoh: 13.00 - 15.00 WIB" required />
+              <Field label="Perkiraan Rentang Waktu" required error={err.rentang}>
+                <input className="finput-solo" name="rentang" aria-invalid={!!err.rentang} value={f.rentang} onChange={set} placeholder="Contoh: 13.00 - 15.00 WIB" required />
               </Field>
             </div>
-            <Field label="Catatan Kronologi Singkat">
-              <textarea className="finput-solo" name="catatan" rows={3} value={f.catatan} onChange={set} />
+            <Field label="Catatan Kronologi Singkat" error={err.catatan}>
+              <textarea className="finput-solo" name="catatan" rows={3} maxLength={BATAS.catatan[1]} value={f.catatan} onChange={set} />
             </Field>
           </FormCard>
 

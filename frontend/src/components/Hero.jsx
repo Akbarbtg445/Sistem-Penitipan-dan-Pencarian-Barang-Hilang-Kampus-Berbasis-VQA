@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Search, ScanLine, Loader2, X, Sparkles } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { ACCEPT_FOTO, cekFoto } from "../utils/validasi";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
 
@@ -52,9 +53,12 @@ export default function Hero({ query = "", onQueryChange = () => {} }) {
     e.target.value = "";
     if (!file) return;
 
-    setScanning(true);
-    setScanError("");
     setVqaResult(null);
+    const salah = cekFoto(file);
+    setScanError(salah);
+    if (salah) return;
+
+    setScanning(true);
 
     try {
       const compressedBase64 = await compressImageFile(file);
@@ -77,7 +81,7 @@ export default function Hero({ query = "", onQueryChange = () => {} }) {
         throw new Error(json.message || json.detail || "Gagal menganalisis foto.");
       }
 
-      const data = json.data || {};
+      const data = json.result || {};
       setVqaResult(data);
 
       const keyword =
@@ -135,7 +139,7 @@ export default function Hero({ query = "", onQueryChange = () => {} }) {
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept={ACCEPT_FOTO}
           onChange={handleFileChange}
           style={{ display: "none" }}
         />

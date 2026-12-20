@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useReports } from "../context/ReportsContext";
+import { cekEmailKampus, cekHp, normalisasiHp } from "../utils/validasi";
 import "../styles/profile.css";
 
 export default function Profile() {
@@ -24,6 +25,8 @@ export default function Profile() {
   const [saved, setSaved] = useState(initialData);
   const [form, setForm] = useState(initialData);
 
+  const [err, setErr] = useState({});
+
   const hasNim = user?.nim && user.nim !== "-";
   const hasPhone = saved.phone.trim() !== "";
 
@@ -34,12 +37,18 @@ export default function Profile() {
 
   const cancelEdit = () => {
     setForm(saved);
+    setErr({});
     setEditing(false);
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setSaved(form);
+    const salah = { phone: cekHp(form.phone), email: cekEmailKampus(form.email) };
+    setErr(salah);
+    if (salah.phone || salah.email) return;
+    const bersih = { ...form, phone: normalisasiHp(form.phone), email: form.email.trim().toLowerCase() };
+    setForm(bersih);
+    setSaved(bersih);
     setEditing(false);
     // TODO: kirim ke backend, mis. fetch("/api/profil", { method: "PUT", ... })
     // Status "Terverifikasi" harus dikonfirmasi backend (mis. OTP WhatsApp).
@@ -83,7 +92,7 @@ export default function Profile() {
             </div>
           </div>
 
-          <form onSubmit={handleSubmit}>
+          <form noValidate onSubmit={handleSubmit}>
             <div className="p-field">
               <div className="p-label-row">
                 <label htmlFor="phone">
@@ -108,6 +117,7 @@ export default function Profile() {
                   required
                 />
               </div>
+              {err.phone && <div className="ferror" role="alert">{err.phone}</div>}
               <small>
                 {hasPhone
                   ? "Digunakan petugas Satpam UMY & sistem untuk konfirmasi langsung penemuan barang."
@@ -134,6 +144,7 @@ export default function Profile() {
                   required
                 />
               </div>
+              {err.email && <div className="ferror" role="alert">{err.email}</div>}
             </div>
 
             <label className="p-check">
@@ -244,6 +255,6 @@ export default function Profile() {
           </section>
         </aside>
       </main>
-    </>
+      </>
   );
 }

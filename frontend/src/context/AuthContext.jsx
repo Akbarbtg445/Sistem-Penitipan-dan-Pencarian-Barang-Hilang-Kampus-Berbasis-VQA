@@ -1,4 +1,5 @@
 import { createContext, useContext, useState } from "react";
+import { cekEmailKampus } from "../utils/validasi";
 
 const AuthContext = createContext(null);
 const KEY = "bh_user";
@@ -55,7 +56,7 @@ export function AuthProvider({ children }) {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY));
       // Bangun ulang dari email supaya perubahan data langsung terpakai
-      return saved?.email ? buildUser(saved.email) : null;
+      return saved?.email && !cekEmailKampus(saved.email) ? buildUser(saved.email) : null;
     } catch {
       return null;
     }
