@@ -93,7 +93,9 @@ def rapikan_hasil(parsed) -> dict:
 
     daftar = parsed.get("teks")
     daftar = daftar if isinstance(daftar, list) else []
+    jenis = str(parsed.get("jenis") or "barang").strip().lower()
     return {
+        "jenis": jenis if jenis in ("barang", "orang", "hewan", "lainnya") else "barang",
         "kategori": teks(parsed.get("kategori"), "Lainnya"),
         "warna": teks(parsed.get("warna"), "Tidak terdeteksi"),
         "bahan": teks(parsed.get("bahan"), "Tidak terdeteksi"),
@@ -207,8 +209,9 @@ async def analyze_image(req: AnalyzeRequest):
                                 "Analisis gambar ini secara teliti untuk sistem Lost & Found kampus. "
                                 "Fokus pada objek utama atau elemen paling menonjol meskipun latar belakang ramai/rumit. "
                                 "Kembalikan HANYA 1 baris JSON valid tanpa markdown dan tanpa tanda kutip ganda di dalam isi teks: "
-                                '{"kategori": "...", "warna": "...", "bahan": "...", "teks": ["..."]}. '
-                                "Aturan: 'kategori' maksimal 3 kata; 'warna' maksimal 3 warna dominan; "
+                                '{"jenis": "...", "kategori": "...", "warna": "...", "bahan": "...", "teks": ["..."]}. '
+                                "Aturan: 'jenis' berisi salah satu dari barang, orang, hewan, atau lainnya, sesuai objek utama foto "
+                                "(foto bersama, selfie, atau wajah = orang); 'kategori' maksimal 3 kata; 'warna' maksimal 3 warna dominan; "
                                 "'bahan' perkiraan material/jenis visual; 'teks' maksimal 5 teks/label paling penting (masing-masing maks 4 kata)."
                             ),
                         },
@@ -219,9 +222,14 @@ async def analyze_image(req: AnalyzeRequest):
             temperature=0.1,
         )
 
+        hasil = rapikan_hasil(extract_json_object(raw_text))
+        if hasil["jenis"] in ("orang", "hewan"):
+            raise InputTidakValid(
+                f"Foto ini terdeteksi berisi {hasil['jenis']}. Sistem ini khusus barang, unggah foto barangnya saja."
+            )
         return {
             "status": "success",
-            "data": rapikan_hasil(extract_json_object(raw_text)),
+            "data": hasil,
         }
     except Exception as e:
         raise ke_http_error("/analyze", e)
