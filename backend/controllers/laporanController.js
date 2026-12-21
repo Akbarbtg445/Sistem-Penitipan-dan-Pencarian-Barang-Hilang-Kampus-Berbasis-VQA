@@ -81,7 +81,7 @@ exports.buatLaporan = async (req, res) => {
           waktu_ditemukan: waktuTimestamp,
           foto_barang: uploadedUrl,
           email_penemu: d.reporterEmail,
-          status_barang: 'MENUNGGU_VERIFIKASI',
+          status_barang: 'TERSEDIA', // langsung tampil, tanpa menunggu verifikasi admin
         };
 
     const { data, error } = await supabase
@@ -127,8 +127,9 @@ exports.ambilLaporan = async (req, res) => {
       time: item.waktu_ditemukan ? String(item.waktu_ditemukan).slice(11, 16) : '-',
       image: item.foto_barang || '',
       reporterEmail: item.email_penemu || '-',
-      status: item.status_barang || 'Menunggu Verifikasi',
-      tone: ['TERVERIFIKASI', ...STATUS_SELESAI].includes(item.status_barang) ? 'green' : 'yellow',
+      // Data lama berstatus MENUNGGU_VERIFIKASI ditampilkan sebagai TERSEDIA.
+      status: !item.status_barang || item.status_barang === 'MENUNGGU_VERIFIKASI' ? 'TERSEDIA' : item.status_barang,
+      tone: STATUS_SELESAI.includes(item.status_barang) ? 'green' : 'yellow',
     }));
 
     const formattedHilang = (resHilang.data || []).map((item) => ({

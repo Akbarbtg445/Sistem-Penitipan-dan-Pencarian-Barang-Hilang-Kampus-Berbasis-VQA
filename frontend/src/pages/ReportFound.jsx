@@ -85,7 +85,7 @@ export default function ReportFound() {
     pickupAt: f.penyerahan === "satpam" ? f.pos : MASIH_DIBAWA,
     date: f.tanggal,
     time: f.jam,
-    status: "Menunggu Verifikasi",
+    status: "TERSEDIA",
     tone: "yellow",
   };
 
@@ -96,7 +96,7 @@ export default function ReportFound() {
         <h1>Formulir Lapor Temuan Barang</h1>
         <p className="muted">
           Bantu kembalikan amanah rekan kampus. Laporan barang yang Anda temukan
-          akan diverifikasi dan diamankan oleh petugas Satpam.
+          langsung tampil di katalog sehingga pemiliknya bisa segera menemukannya.
         </p>
       </div>
 
@@ -211,7 +211,7 @@ export default function ReportFound() {
                 <Info size={15} />
                 <span>
                   Mohon serahkan barang ke Pos Satpam terdekat paling lambat 1x24
-                  jam agar bisa diverifikasi dan diamankan.
+                  jam agar bisa diamankan.
                 </span>
               </div>
             )}

@@ -74,8 +74,8 @@ export default function PreviewModal({ title, rows, files = [], report, onClose 
             <CheckCircle2 size={54} />
             <h3>Laporan Berhasil Dikirim</h3>
             <p>
-              Terima kasih. Data laporan dan foto barangmu sudah tersimpan di
-              database untuk segera diverifikasi petugas.
+              Terima kasih. Laporanmu sudah tersimpan dan langsung tampil di
+              web, jadi bisa segera dilihat oleh pengguna lain.
             </p>
             <button className="btn-primary" onClick={() => navigate("/riwayat")}>
               Lihat Riwayat Laporan
