@@ -32,7 +32,14 @@ export default function ReportFound() {
   });
 
   const kini = waktuWIB();
-  const err = dicoba ? validasiTemuan(f, files.length) : {};
+  // Tanggal & jam langsung dicek begitu dipilih, tidak menunggu tombol kirim.
+  const semuaErr = validasiTemuan(f, files.length);
+  const err = dicoba
+    ? semuaErr
+    : {
+        tanggal: f.tanggal ? semuaErr.tanggal : undefined,
+        jam: f.jam ? semuaErr.jam : undefined,
+      };
 
   const set = (e) => setF({ ...f, [e.target.name]: e.target.value });
 

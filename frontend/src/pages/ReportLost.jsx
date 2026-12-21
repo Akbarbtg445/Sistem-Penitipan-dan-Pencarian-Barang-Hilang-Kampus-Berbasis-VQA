@@ -16,7 +16,14 @@ export default function ReportLost() {
   });
 
   const hariIni = waktuWIB().tanggal;
-  const err = dicoba ? validasiKehilangan(f) : {};
+  // Tanggal & rentang jam langsung dicek begitu diisi, tidak menunggu tombol kirim.
+  const semuaErr = validasiKehilangan(f);
+  const err = dicoba
+    ? semuaErr
+    : {
+        tglHilang: f.tglHilang ? semuaErr.tglHilang : undefined,
+        rentang: f.rentang.trim().length >= 11 ? semuaErr.rentang : undefined,
+      };
 
   const set = (e) => setF({ ...f, [e.target.name]: e.target.value });
 
