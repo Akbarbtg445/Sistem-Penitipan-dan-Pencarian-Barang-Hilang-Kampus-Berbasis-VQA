@@ -176,7 +176,7 @@ exports.ubahStatusLaporan = async (req, res) => {
 
     const { data, error } = await supabase
       .from(namaTabel)
-      .update({ [kolomStatus]: isLost ? 'DITEMUKAN' : 'DIAMBIL' })
+      .update({ [kolomStatus]: isLost ? 'SELESAI' : 'DIAMBIL' })
       .eq(kolomId, id)
       .select()
       .maybeSingle();

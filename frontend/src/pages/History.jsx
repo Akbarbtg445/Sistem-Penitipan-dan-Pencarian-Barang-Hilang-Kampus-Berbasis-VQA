@@ -342,8 +342,8 @@ export default function History() {
                 Tutup
               </button>
 
-              {String(selectedReport.status || "").toUpperCase() !== "DIAMBIL" &&
-                String(selectedReport.status || "").toUpperCase() !== "DITEMUKAN" && (
+              {!["DIAMBIL", "SELESAI", "DIKEMBALIKAN"].includes(
+                String(selectedReport.status || "").toUpperCase()) && (
                   <button
                     type="button"
                     className="btn-primary"

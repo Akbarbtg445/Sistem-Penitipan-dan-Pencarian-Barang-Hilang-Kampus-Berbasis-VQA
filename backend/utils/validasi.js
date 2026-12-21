@@ -32,8 +32,8 @@ const KATEGORI = [
   
   const MAKS_FOTO_BYTE = 4 * 1024 * 1024;
   const STATUS_KLAIM = ['DISETUJUI', 'DITOLAK'];
-  const STATUS_SELESAI = ['DIKEMBALIKAN', 'DIAMBIL', 'DITEMUKAN'];
-  const STATUS_LAPORAN = { lost: ['MENCARI', 'DITEMUKAN'], found: ['DIAMBIL'] };
+  const STATUS_SELESAI = ['DIKEMBALIKAN', 'DIAMBIL', 'SELESAI'];
+  const STATUS_LAPORAN = { lost: ['MENCARI', 'SELESAI'], found: ['DIAMBIL'] };
   
   // Error yang pesannya aman dan memang ditujukan untuk pengguna
   class ErrorPermintaan extends Error {
