@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { MapPin, Building2, Clock, Package, X, Send, CheckCircle2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useNotif } from "../context/NotifContext";
 import { BATAS, cekTeks } from "../utils/validasi";
 
 export default function ItemCard({ item }) {
   const { user } = useAuth();
+  const { klaimAktif, muatKlaim } = useNotif();
   const [openClaim, setOpenClaim] = useState(false);
   const [bukti, setBukti] = useState("");
   const [loading, setLoading] = useState(false);
@@ -14,6 +16,7 @@ export default function ItemCard({ item }) {
   const status = String(item.status || "").toUpperCase();
   const selesai = status === "DIKEMBALIKAN" || status === "DIAMBIL";
   const milikSendiri = !!user?.email && item.reporterEmail === user.email;
+  const sudahKlaim = klaimAktif.has(item.id);
 
   const handleClaim = async (e) => {
     e.preventDefault();
@@ -37,6 +40,7 @@ export default function ItemCard({ item }) {
       if (!res.ok) throw new Error(json.message || "Gagal mengajukan klaim");
 
       setClaimed(true);
+      muatKlaim();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -79,8 +83,8 @@ export default function ItemCard({ item }) {
             </span>
             <button
               className="btn-primary btn-sm"
-              disabled={selesai || milikSendiri}
-              title={milikSendiri ? "Ini barang temuan yang kamu laporkan" : undefined}
+              disabled={selesai || milikSendiri || sudahKlaim}
+              title={milikSendiri ? "Ini barang temuan yang kamu laporkan" : sudahKlaim ? "Klaimmu sedang menunggu verifikasi petugas" : undefined}
               onClick={() => {
                 setClaimed(false);
                 setBukti("");
@@ -88,7 +92,7 @@ export default function ItemCard({ item }) {
                 setOpenClaim(true);
               }}
             >
-              Klaim Barang
+              {sudahKlaim ? "Klaim Diajukan" : "Klaim Barang"}
             </button>
           </div>
         </div>

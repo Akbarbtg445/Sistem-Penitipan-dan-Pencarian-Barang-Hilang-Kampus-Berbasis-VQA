@@ -50,8 +50,17 @@ export function ReportsProvider({ children }) {
     }
   };
 
+  // Data laporan dimuat ulang tiap 30 detik dan setiap kali tab dibuka kembali,
+  // supaya laporan baru dari pengguna lain muncul tanpa perlu refresh.
   useEffect(() => {
     fetchReports();
+    const jeda = setInterval(fetchReports, 30000);
+    const saatKembali = () => document.visibilityState === "visible" && fetchReports();
+    document.addEventListener("visibilitychange", saatKembali);
+    return () => {
+      clearInterval(jeda);
+      document.removeEventListener("visibilitychange", saatKembali);
+    };
   }, []);
 
   const addReport = async (newReport) => {

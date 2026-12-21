@@ -92,7 +92,7 @@ export default function NotificationBell() {
                       <BellRing size={14} />
                     </span>
                     <span className="notif-text">
-                      <span className="notif-meta">Barang Hilang · {n.time}</span>
+                      <span className="notif-meta">{n.label || "Barang Hilang"}{n.time ? ` · ${n.time}` : ""}</span>
                       <strong>{n.title}</strong>
                       <span className="notif-body">{n.body}</span>
                     </span>
