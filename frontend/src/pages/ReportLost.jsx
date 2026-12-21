@@ -95,7 +95,7 @@ export default function ReportLost() {
           </FormCard>
 
           <FormCard num="2" title="Ciri Khusus & Bukti Validasi" subtitle="Ciri ini bersifat privat dan hanya dipakai untuk verifikasi.">
-            <Field label="Deskripsi Ciri Fisik Tersembunyi (Privat)" required error={err.ciri} hint="Minimal 20 karakter. Ciri yang hanya diketahui pemilik, misalnya goresan, isi, atau stiker di bagian dalam.">
+            <Field label="Deskripsi Ciri Fisik Tersembunyi (Privat)" required error={err.ciri} hint="Minimal 10 karakter. Ciri yang hanya diketahui pemilik, misalnya goresan, isi, atau stiker di bagian dalam.">
               <textarea className="finput-solo" name="ciri" rows={4} maxLength={BATAS.ciri[1]} aria-invalid={!!err.ciri} value={f.ciri} onChange={set} required />
             </Field>
             <Field label="Lampiran Foto Bukti Kepemilikan (opsional)" hint="Foto nota, box, atau foto lama bersama barang.">

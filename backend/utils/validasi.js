@@ -22,7 +22,7 @@ const MASIH_DIBAWA = 'Masih dibawa pelapor';
 
 const BATAS = {
   nama: [3, 100],
-  ciri: [20, 1000],
+  ciri: [10, 1000],
   lokasi: [3, 255],
   catatan: [0, 500],
   bukti: [10, 1000],
