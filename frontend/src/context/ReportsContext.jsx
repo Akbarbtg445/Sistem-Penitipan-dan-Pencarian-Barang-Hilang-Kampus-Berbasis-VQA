@@ -13,6 +13,31 @@ export function ReportsProvider({ children }) {
     [reports, user?.email]
   );
 
+  // Laporan yang sudah dilihat di halaman Riwayat, disimpan per akun: { id: status }
+  const kunciDilihat = `riwayat-dilihat:${user?.email || ""}`;
+  const [dilihat, setDilihat] = useState({});
+  useEffect(() => {
+    try {
+      setDilihat(JSON.parse(localStorage.getItem(kunciDilihat)) || {});
+    } catch {
+      setDilihat({});
+    }
+  }, [kunciDilihat]);
+
+  // Laporan baru atau yang statusnya berubah sejak terakhir membuka Riwayat
+  const belumDibaca = laporanSaya.filter((r) => dilihat[r.id] !== r.status).length;
+
+  const tandaiDibaca = () => {
+    if (!user?.email || laporanSaya.length === 0) return;
+    const semua = Object.fromEntries(laporanSaya.map((r) => [r.id, r.status]));
+    setDilihat(semua);
+    try {
+      localStorage.setItem(kunciDilihat, JSON.stringify(semua));
+    } catch {
+      /* penyimpanan browser tidak tersedia */
+    }
+  };
+
   const fetchReports = async () => {
     try {
       const res = await fetch("/api/laporan");
@@ -46,7 +71,7 @@ export function ReportsProvider({ children }) {
   };
 
   return (
-    <ReportsContext.Provider value={{ reports, laporanSaya, addReport, fetchReports }}>
+    <ReportsContext.Provider value={{ reports, laporanSaya, belumDibaca, tandaiDibaca, addReport, fetchReports }}>
       {children}
     </ReportsContext.Provider>
   );

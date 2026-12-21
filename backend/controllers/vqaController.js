@@ -121,7 +121,7 @@ exports.analyzeVqa = async (req, res) => {
           category: item.kategori || item.kategori_barang || '-',
           color: item.warna_barang || '-',
           place: item.lokasi_hilang || '-',
-          description: item.deskripsi_ciri || item.ciri_khusus || '-',
+          description: 'Ciri khusus disembunyikan untuk verifikasi pemilik.',
           date: item.tanggal_hilang || '-',
           image: item.foto_referensi || '',
           score,

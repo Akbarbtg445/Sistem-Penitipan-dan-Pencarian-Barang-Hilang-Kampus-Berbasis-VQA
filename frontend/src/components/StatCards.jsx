@@ -1,53 +1,37 @@
 import { Package, CheckCircle2, Clock } from "lucide-react";
 import { useReports } from "../context/ReportsContext";
+import { waktuWIB } from "../utils/validasi";
 
-export default function StatCards() {
+const SELESAI = ["DIAMBIL", "SELESAI", "DIKEMBALIKAN"];
+
+// Dipakai juga oleh Beranda untuk menyaring daftar barang saat kotak diklik
+export const filterStatus = {
+  menunggu: (r) => !SELESAI.includes(String(r.status || "").toUpperCase()),
+  kembali: (r) => SELESAI.includes(String(r.status || "").toUpperCase()),
+  hariIni: (r) => r.date === waktuWIB().tanggal,
+};
+
+export default function StatCards({ aktif, onPilih }) {
   const { reports } = useReports();
-
   const foundItems = reports.filter((r) => r.type === "found");
-
-  const menungguCount = foundItems.filter((r) => {
-    const st = String(r.status || "").toUpperCase();
-    return st !== "DIAMBIL" && st !== "SELESAI" && st !== "DIKEMBALIKAN";
-  }).length;
-
-  const dikembalikanCount = foundItems.filter((r) => {
-    const st = String(r.status || "").toUpperCase();
-    return st === "DIAMBIL" || st === "SELESAI" || st === "DIKEMBALIKAN";
-  }).length;
-
-  const today = new Date();
-  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(
-    today.getDate()
-  ).padStart(2, "0")}`;
-
-  const hariIniCount = foundItems.filter((r) => r.date === todayStr).length;
+  const hitung = (id) => foundItems.filter(filterStatus[id]).length;
 
   const stats = [
-    {
-      label: "Menunggu Pengambilan",
-      value: `${menungguCount} Barang`,
-      icon: Package,
-      tone: "orange",
-    },
-    {
-      label: "Berhasil Dikembalikan",
-      value: `${dikembalikanCount} Barang`,
-      icon: CheckCircle2,
-      tone: "green",
-    },
-    {
-      label: "Laporan Baru Hari Ini",
-      value: `${hariIniCount} Temuan`,
-      icon: Clock,
-      tone: "blue",
-    },
+    { id: "menunggu", label: "Menunggu Pengambilan", value: `${hitung("menunggu")} Barang`, icon: Package, tone: "orange" },
+    { id: "kembali", label: "Berhasil Dikembalikan", value: `${hitung("kembali")} Barang`, icon: CheckCircle2, tone: "green" },
+    { id: "hariIni", label: "Laporan Baru Hari Ini", value: `${hitung("hariIni")} Temuan`, icon: Clock, tone: "blue" },
   ];
 
   return (
     <div className="stats">
-      {stats.map(({ label, value, icon: Icon, tone }) => (
-        <div key={label} className="stat">
+      {stats.map(({ id, label, value, icon: Icon, tone }) => (
+        <button
+          key={id}
+          type="button"
+          className={`stat stat-klik ${aktif === id ? "stat-aktif" : ""}`}
+          aria-pressed={aktif === id}
+          onClick={() => onPilih(aktif === id ? null : id)}
+        >
           <div className={`stat-icon ${tone}`}>
             <Icon size={18} />
           </div>
@@ -55,7 +39,7 @@ export default function StatCards() {
             <div className="stat-label">{label}</div>
             <div className="stat-value">{value}</div>
           </div>
-        </div>
+        </button>
       ))}
     </div>
   );
