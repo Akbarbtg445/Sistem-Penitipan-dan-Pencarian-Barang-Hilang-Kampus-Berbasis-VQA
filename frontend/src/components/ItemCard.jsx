@@ -2,7 +2,7 @@ import { useState } from "react";
 import { MapPin, Building2, Clock, Package, X, Send, CheckCircle2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useNotif } from "../context/NotifContext";
-import { BATAS, cekTeks } from "../utils/validasi";
+import { BATAS, MASIH_DIBAWA, cekTeks } from "../utils/validasi";
 
 export default function ItemCard({ item }) {
   const { user } = useAuth();
@@ -105,11 +105,20 @@ export default function ItemCard({ item }) {
               <div className="modal-done">
                 <CheckCircle2 size={54} />
                 <h3>Pengajuan Klaim Terkirim</h3>
-                <p>
-                  Bukti kepemilikan untuk <strong>{item.title}</strong> telah
-                  dicatat. Silakan bawa KTM asli ke <strong>{item.pickupAt}</strong>{" "}
-                  untuk verifikasi petugas.
-                </p>
+                {item.pickupAt === MASIH_DIBAWA ? (
+                  <p>
+                    Bukti kepemilikan untuk <strong>{item.title}</strong> telah
+                    dicatat. Barang ini masih dibawa penemunya dan akan diserahkan ke
+                    pos satpam terdekat. Pantau notifikasi, lalu bawa KTM asli ke pos
+                    satpam untuk verifikasi petugas.
+                  </p>
+                ) : (
+                  <p>
+                    Bukti kepemilikan untuk <strong>{item.title}</strong> telah
+                    dicatat. Silakan bawa KTM asli ke <strong>{item.pickupAt}</strong>{" "}
+                    untuk verifikasi petugas.
+                  </p>
+                )}
                 <button className="btn-primary" onClick={() => setOpenClaim(false)}>
                   Tutup
                 </button>
