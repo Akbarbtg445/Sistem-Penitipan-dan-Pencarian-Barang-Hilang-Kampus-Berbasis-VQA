@@ -1,12 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { MapPin, Building2, Clock, Package, X, Send, CheckCircle2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useNotif } from "../context/NotifContext";
+import KontakOrang from "./KontakOrang";
 import { BATAS, MASIH_DIBAWA, cekTeks } from "../utils/validasi";
 
 export default function ItemCard({ item }) {
   const { user } = useAuth();
-  const { klaimAktif, muatKlaim } = useNotif();
+  const { klaimAktif, klaimPerBarang, muatKlaim } = useNotif();
+  const [searchParams] = useSearchParams();
+  const [lihatStatus, setLihatStatus] = useState(false);
   const [openClaim, setOpenClaim] = useState(false);
   const [bukti, setBukti] = useState("");
   const [loading, setLoading] = useState(false);
@@ -17,6 +21,13 @@ export default function ItemCard({ item }) {
   const selesai = status === "DIKEMBALIKAN" || status === "DIAMBIL";
   const milikSendiri = !!user?.email && item.reporterEmail === user.email;
   const sudahKlaim = klaimAktif.has(item.id);
+  const klaimku = klaimPerBarang.get(item.id);
+
+  // Dibuka dari notifikasi klaim: langsung tampilkan status klaim barang ini
+  const dariNotif = searchParams.get("klaim") === String(item.id);
+  useEffect(() => {
+    if (dariNotif && klaimku) setLihatStatus(true);
+  }, [dariNotif, klaimku]);
 
   const handleClaim = async (e) => {
     e.preventDefault();
@@ -83,16 +94,20 @@ export default function ItemCard({ item }) {
             </span>
             <button
               className="btn-primary btn-sm"
-              disabled={selesai || milikSendiri || sudahKlaim}
-              title={milikSendiri ? "Ini barang temuan yang kamu laporkan" : sudahKlaim ? "Klaimmu sedang menunggu verifikasi petugas" : undefined}
+              disabled={(selesai && !klaimku) || milikSendiri}
+              title={milikSendiri ? "Ini barang temuan yang kamu laporkan" : undefined}
               onClick={() => {
+                if (klaimku) {
+                  setLihatStatus(true);
+                  return;
+                }
                 setClaimed(false);
                 setBukti("");
                 setError("");
                 setOpenClaim(true);
               }}
             >
-              {sudahKlaim ? "Klaim Diajukan" : "Klaim Barang"}
+              {klaimku ? "Lihat Status Klaim" : "Klaim Barang"}
             </button>
           </div>
         </div>
@@ -108,9 +123,9 @@ export default function ItemCard({ item }) {
                 {item.pickupAt === MASIH_DIBAWA ? (
                   <p>
                     Bukti kepemilikan untuk <strong>{item.title}</strong> telah
-                    dicatat. Barang ini masih dibawa penemunya dan akan diserahkan ke
-                    pos satpam terdekat. Pantau notifikasi, lalu bawa KTM asli ke pos
-                    satpam untuk verifikasi petugas.
+                    dicatat. Barang ini masih dibawa penemunya. Tekan tombol{" "}
+                    <strong>Lihat Status Klaim</strong> untuk menghubungi penemu lewat
+                    WhatsApp atau email, lalu janjian serah terima dengan membawa KTM.
                   </p>
                 ) : (
                   <p>
@@ -119,6 +134,10 @@ export default function ItemCard({ item }) {
                     untuk verifikasi petugas.
                   </p>
                 )}
+                <p className="muted small">
+                  Pastikan nomor WhatsApp-mu sudah diisi di <Link to="/profil">Profil</Link> supaya
+                  penemu atau petugas bisa menghubungimu.
+                </p>
                 <button className="btn-primary" onClick={() => setOpenClaim(false)}>
                   Tutup
                 </button>
@@ -176,6 +195,50 @@ export default function ItemCard({ item }) {
                 </div>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {lihatStatus && klaimku && (
+        <div className="modal-overlay" onClick={() => setLihatStatus(false)}>
+          <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <div>
+                <span className="modal-eyebrow">STATUS KLAIM</span>
+                <h3>{item.title}</h3>
+              </div>
+              <button type="button" className="icon-btn" onClick={() => setLihatStatus(false)} aria-label="Tutup">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="modal-body">
+              <p>
+                Status klaimmu: <strong>{klaimku.barang_selesai && klaimku.status !== "DISETUJUI" ? "BARANG SUDAH DIAMBIL" : klaimku.status}</strong>
+              </p>
+              {klaimku.penemu ? (
+                <>
+                  <p className="muted small">
+                    Barang ini masih dibawa penemunya. Hubungi penemu untuk janjian
+                    bertemu, dan tunjukkan KTM saat serah terima.
+                  </p>
+                  <KontakOrang
+                    peran="Penemu barang"
+                    nama={klaimku.penemu.nama}
+                    email={klaimku.penemu.email}
+                    noWa={klaimku.penemu.no_wa}
+                    barang={item.title}
+                  />
+                </>
+              ) : (
+                <p className="muted small">
+                  Barang disimpan di <strong>{klaimku.lokasi_barang || item.pickupAt}</strong>. Bawa KTM asli
+                  ke pos tersebut untuk verifikasi petugas.
+                </p>
+              )}
+            </div>
+            <div className="modal-foot">
+              <button type="button" className="btn-cancel" onClick={() => setLihatStatus(false)}>Tutup</button>
+            </div>
           </div>
         </div>
       )}

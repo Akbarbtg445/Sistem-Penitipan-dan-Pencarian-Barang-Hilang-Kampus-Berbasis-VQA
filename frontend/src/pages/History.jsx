@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { useReports } from "../context/ReportsContext";
 import { useAuth } from "../context/AuthContext";
+import { useNotif } from "../context/NotifContext";
+import KontakOrang from "../components/KontakOrang";
 
 const tabs = [
   { id: "all", label: "Semua Aktivitas" },
@@ -25,6 +27,7 @@ const tabs = [
 export default function History() {
   const { laporanSaya: reports, fetchReports, tandaiDibaca } = useReports();
   const { user } = useAuth();
+  const { klaim } = useNotif();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -330,6 +333,39 @@ export default function History() {
                 {selectedReport.description || "Tidak ada deskripsi tambahan."}
               </div>
             </div>
+
+            {selectedReport.type === "found" && (() => {
+              const daftarKlaim = klaim.masuk.filter((k) => String(k.id_temuan) === String(selectedReport.id));
+              return (
+                <div style={{ marginTop: "1rem" }}>
+                  <div className="muted small" style={{ marginBottom: "0.3rem" }}>
+                    Pengajuan Klaim ({daftarKlaim.length})
+                  </div>
+                  {daftarKlaim.length === 0 ? (
+                    <p className="muted small" style={{ margin: 0 }}>Belum ada yang mengklaim barang ini.</p>
+                  ) : (
+                    daftarKlaim.map((k) => (
+                      <div key={k.id_klaim} className="klaim-masuk">
+                        <KontakOrang
+                          peran={`Pengklaim · ${k.status}`}
+                          nama={k.nama_pengklaim}
+                          email={k.email_pengklaim}
+                          noWa={k.no_wa_pengklaim}
+                          barang={selectedReport.title}
+                        />
+                        <div className="klaim-bukti">
+                          <span className="muted small">Bukti kepemilikan yang ditulis:</span>
+                          <p>{k.bukti_kepemilikan || "-"}</p>
+                          <span className="muted small">
+                            Cocokkan bukti ini dengan ciri yang tidak kamu tulis di laporan sebelum menyerahkan barang.
+                          </span>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              );
+            })()}
 
             <div
               style={{

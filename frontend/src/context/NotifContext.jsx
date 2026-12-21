@@ -132,7 +132,7 @@ function buatNotifikasi(laporanSaya, reports, klaim) {
       title,
       body: `Klaim untuk ${k.nama_barang} ${isi}`,
       time: jamWIB(k.waktu),
-      to: "/daftar-temuan",
+      to: `/daftar-temuan?klaim=${k.id_temuan}`,
     });
   });
 
@@ -203,6 +203,12 @@ export function NotifProvider({ children }) {
   );
 
   // Barang yang klaimnya masih berjalan, supaya tombol klaim tidak bisa ditekan dua kali
+  // Klaim terakhir milik pengguna untuk tiap barang (dipakai jendela "Lihat Status Klaim")
+  const klaimPerBarang = useMemo(
+    () => new Map(klaim.keluar.map((k) => [k.id_temuan, k])),
+    [klaim]
+  );
+
   const klaimAktif = useMemo(
     () =>
       new Set(
@@ -222,7 +228,7 @@ export function NotifProvider({ children }) {
     simpan({ ...simpanan, dihapus: [...new Set([...simpanan.dihapus, ...notifs.map((n) => n.id)])] });
 
   return (
-    <NotifContext.Provider value={{ notifs, unread, markRead, markAllRead, remove, clearAll, klaimAktif, muatKlaim }}>
+    <NotifContext.Provider value={{ notifs, unread, markRead, markAllRead, remove, clearAll, klaim, klaimAktif, klaimPerBarang, muatKlaim }}>
       {children}
     </NotifContext.Provider>
   );

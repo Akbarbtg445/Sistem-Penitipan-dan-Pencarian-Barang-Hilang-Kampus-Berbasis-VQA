@@ -14,7 +14,8 @@ export default function Profile() {
   const { laporanSaya: reports } = useReports();
   const navigate = useNavigate();
 
-  // Nomor WhatsApp disimpan di perangkat ini per akun (belum ada tabel profil di database)
+  // Nomor WhatsApp disimpan di database (tabel profil_pengguna) supaya bisa dilihat
+  // penemu / pengklaim saat ada klaim. Salinan di perangkat dipakai kalau server gagal.
   const kunciProfil = `profil:${user?.email || ""}`;
   const bacaProfil = () => {
     try {
@@ -27,10 +28,22 @@ export default function Profile() {
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(bacaProfil);
   const [form, setForm] = useState(bacaProfil);
+  const [pesanSimpan, setPesanSimpan] = useState("");
   useEffect(() => {
     const data = bacaProfil();
     setSaved(data);
     setForm(data);
+    if (!user?.email) return;
+    fetch(`/api/profil?email=${encodeURIComponent(user.email)}`)
+      .then((r) => r.json())
+      .then((json) => {
+        if (json?.data?.no_wa) {
+          const dariServer = { ...data, phone: json.data.no_wa };
+          setSaved(dariServer);
+          setForm(dariServer);
+        }
+      })
+      .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kunciProfil]);
 
@@ -46,12 +59,13 @@ export default function Profile() {
   };
 
   const cancelEdit = () => {
+    setPesanSimpan("");
     setForm(saved);
     setErr({});
     setEditing(false);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const salah = { phone: cekHp(form.phone), email: cekEmailKampus(form.email) };
     setErr(salah);
@@ -64,6 +78,18 @@ export default function Profile() {
       localStorage.setItem(kunciProfil, JSON.stringify({ phone: bersih.phone }));
     } catch {
       /* penyimpanan browser tidak tersedia */
+    }
+    try {
+      const res = await fetch("/api/profil", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: user?.email, nama: user?.name || user?.email, no_wa: bersih.phone }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.message);
+      setPesanSimpan("Nomor WhatsApp tersimpan.");
+    } catch {
+      setPesanSimpan("Nomor tersimpan di perangkat ini, tapi gagal dikirim ke server. Coba lagi nanti.");
     }
   };
 
@@ -131,10 +157,11 @@ export default function Profile() {
                 />
               </div>
               {err.phone && <div className="ferror" role="alert">{err.phone}</div>}
+              {pesanSimpan && !editing && <div className="muted small" role="status">{pesanSimpan}</div>}
               <small>
                 {hasPhone
-                  ? "Nomor ini bisa kamu tunjukkan ke petugas saat verifikasi klaim di pos satpam."
-                  : "Isi nomor WhatsApp supaya mudah dihubungi petugas saat verifikasi klaim."}
+                  ? "Nomor ini ditampilkan ke penemu / pengklaim saat ada klaim barang, supaya bisa janjian serah terima."
+                  : "Isi nomor WhatsApp supaya penemu atau pengklaim bisa menghubungimu."}
               </small>
             </div>
 
@@ -163,7 +190,8 @@ export default function Profile() {
             <div className="p-check-box">
               <p>
                 <Lock size={12} /> Notifikasi laporan dan klaim muncul di ikon lonceng
-                saat kamu membuka web. Nomor WhatsApp hanya disimpan di perangkat ini.
+                saat kamu membuka web. Nomor WhatsApp hanya terlihat oleh orang yang
+                terlibat klaim barangmu.
               </p>
             </div>
 
