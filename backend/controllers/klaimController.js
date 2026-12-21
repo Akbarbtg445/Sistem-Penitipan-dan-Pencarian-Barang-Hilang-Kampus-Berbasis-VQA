@@ -1,6 +1,6 @@
 const supabase = require('../config/supabase');
 const {
-  ErrorPermintaan, STATUS_KLAIM, STATUS_SELESAI, cekId, kirimError, validasiKlaim,
+  ErrorPermintaan, STATUS_KLAIM, STATUS_SELESAI, cekEmailKampus, cekId, kirimError, validasiKlaim,
 } = require('../utils/validasi');
 
 async function ambilBarang(id_temuan) {
@@ -53,6 +53,61 @@ exports.ajukanKlaim = async (req, res) => {
     });
   } catch (error) {
     kirimError(res, 'ajukan klaim', error);
+  }
+};
+
+// Klaim yang berkaitan dengan satu akun, dipakai untuk notifikasi:
+// - masuk: klaim orang lain atas barang temuan yang dilaporkan akun ini
+// - keluar: klaim yang diajukan akun ini
+exports.klaimSaya = async (req, res) => {
+  try {
+    const email = String(req.query.email || '').trim().toLowerCase();
+    const salah = cekEmailKampus(email);
+    if (salah) throw new ErrorPermintaan(salah);
+
+    const { data: temuanSaya, error: e1 } = await supabase
+      .from('barang_temuan')
+      .select('id_temuan, nama_barang, status_barang')
+      .eq('email_penemu', email);
+    if (e1) throw e1;
+
+    const idSaya = (temuanSaya || []).map((b) => b.id_temuan);
+    const [resMasuk, resKeluar] = await Promise.all([
+      idSaya.length
+        ? supabase.from('klaim_barang').select('*').in('id_temuan', idSaya)
+        : Promise.resolve({ data: [], error: null }),
+      supabase.from('klaim_barang').select('*').eq('email_pengklaim', email),
+    ]);
+    if (resMasuk.error) throw resMasuk.error;
+    if (resKeluar.error) throw resKeluar.error;
+
+    // Nama barang untuk klaim yang diajukan akun ini
+    const idLain = [...new Set((resKeluar.data || []).map((k) => k.id_temuan))];
+    const { data: barangLain, error: e2 } = idLain.length
+      ? await supabase.from('barang_temuan').select('id_temuan, nama_barang, status_barang').in('id_temuan', idLain)
+      : { data: [], error: null };
+    if (e2) throw e2;
+
+    const barang = new Map([...(temuanSaya || []), ...(barangLain || [])].map((b) => [b.id_temuan, b]));
+    const rapikan = (k) => ({
+      id_klaim: k.id_klaim,
+      id_temuan: k.id_temuan,
+      nama_barang: barang.get(k.id_temuan)?.nama_barang || 'Barang temuan',
+      barang_selesai: STATUS_SELESAI.includes(barang.get(k.id_temuan)?.status_barang),
+      nama_pengklaim: k.nama_pengklaim || 'Seseorang',
+      status: k.status_klaim,
+      waktu: k.created_at || k.tanggal_klaim || k.waktu_klaim || null,
+    });
+
+    res.status(200).json({
+      status: 'success',
+      data: {
+        masuk: (resMasuk.data || []).filter((k) => k.email_pengklaim !== email).map(rapikan),
+        keluar: (resKeluar.data || []).map(rapikan),
+      },
+    });
+  } catch (error) {
+    kirimError(res, 'ambil klaim saya', error);
   }
 };
 
