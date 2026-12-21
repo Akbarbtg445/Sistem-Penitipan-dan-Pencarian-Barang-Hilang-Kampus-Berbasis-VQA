@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  Home, Phone, Mail, Check, Pencil, Lock, ShieldCheck, ExternalLink,
+  Home, Phone, Mail, Check, Pencil, Lock, ShieldCheck,
   ArrowRight, Headset, FileText, LogOut,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -14,16 +14,25 @@ export default function Profile() {
   const { laporanSaya: reports } = useReports();
   const navigate = useNavigate();
 
-  const initialData = {
-    phone: "", // TODO: ambil dari backend
-    email: user?.email || "",
-    notifEmail: true,
-    notifWa: true,
+  // Nomor WhatsApp disimpan di perangkat ini per akun (belum ada tabel profil di database)
+  const kunciProfil = `profil:${user?.email || ""}`;
+  const bacaProfil = () => {
+    try {
+      return { phone: "", ...JSON.parse(localStorage.getItem(kunciProfil)), email: user?.email || "" };
+    } catch {
+      return { phone: "", email: user?.email || "" };
+    }
   };
 
   const [editing, setEditing] = useState(false);
-  const [saved, setSaved] = useState(initialData);
-  const [form, setForm] = useState(initialData);
+  const [saved, setSaved] = useState(bacaProfil);
+  const [form, setForm] = useState(bacaProfil);
+  useEffect(() => {
+    const data = bacaProfil();
+    setSaved(data);
+    setForm(data);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kunciProfil]);
 
   const [err, setErr] = useState({});
   const [konfirmasiKeluar, setKonfirmasiKeluar] = useState(false);
@@ -51,8 +60,11 @@ export default function Profile() {
     setForm(bersih);
     setSaved(bersih);
     setEditing(false);
-    // TODO: kirim ke backend, mis. fetch("/api/profil", { method: "PUT", ... })
-    // Status "Terverifikasi" harus dikonfirmasi backend (mis. OTP WhatsApp).
+    try {
+      localStorage.setItem(kunciProfil, JSON.stringify({ phone: bersih.phone }));
+    } catch {
+      /* penyimpanan browser tidak tersedia */
+    }
   };
 
   const handleLogout = () => {
@@ -100,9 +112,9 @@ export default function Profile() {
                   Nomor WhatsApp Aktif <span className="req">*</span>
                 </label>
                 {hasPhone ? (
-                  <span className="p-badge p-badge-yellow">Menunggu Verifikasi</span>
+                  <span className="p-badge p-badge-green">Tersimpan</span>
                 ) : (
-                  <span className="p-badge p-badge-gray">Belum Terverifikasi</span>
+                  <span className="p-badge p-badge-gray">Belum Diisi</span>
                 )}
               </div>
               <div className={`p-input ${editing ? "" : "is-readonly"}`}>
@@ -121,8 +133,8 @@ export default function Profile() {
               {err.phone && <div className="ferror" role="alert">{err.phone}</div>}
               <small>
                 {hasPhone
-                  ? "Digunakan petugas Satpam UMY & sistem untuk konfirmasi langsung penemuan barang."
-                  : "Isi nomor WhatsApp agar petugas dapat menghubungimu saat barang ditemukan."}
+                  ? "Nomor ini bisa kamu tunjukkan ke petugas saat verifikasi klaim di pos satpam."
+                  : "Isi nomor WhatsApp supaya mudah dihubungi petugas saat verifikasi klaim."}
               </small>
             </div>
 
@@ -148,19 +160,10 @@ export default function Profile() {
               {err.email && <div className="ferror" role="alert">{err.email}</div>}
             </div>
 
-            <label className="p-check">
-              <input type="checkbox" name="notifEmail" checked={form.notifEmail} onChange={handleChange} disabled={!editing} />
-              Kirim salinan notifikasi temuan ke email SSO
-            </label>
-
             <div className="p-check-box">
-              <label className="p-check">
-                <input type="checkbox" name="notifWa" checked={form.notifWa} onChange={handleChange} disabled={!editing} />
-                <strong>Notifikasi WhatsApp Instan jika barang cocok ditemukan</strong>
-              </label>
               <p>
-                <Lock size={12} /> Data kontak terenkripsi dan hanya dapat
-                diakses oleh petugas Pos Satpam saat proses verifikasi klaim.
+                <Lock size={12} /> Notifikasi laporan dan klaim muncul di ikon lonceng
+                saat kamu membuka web. Nomor WhatsApp hanya disimpan di perangkat ini.
               </p>
             </div>
 
@@ -193,12 +196,9 @@ export default function Profile() {
             </div>
             <dl className="sec-list">
               <div><dt>ID Pengguna SSO:</dt><dd>{user?.email || "-"}</dd></div>
-              <div><dt>2FA Microsoft Authenticator:</dt><dd className="ok">✓ Aktif</dd></div>
-              <div><dt>Sesi Login Terakhir:</dt><dd>Hari ini (Eduroam UMY)</dd></div>
+              <div><dt>Jenis Akun:</dt><dd>Email kampus UMY</dd></div>
+              <div><dt>Status Sesi:</dt><dd className="ok">✓ Aktif di perangkat ini</dd></div>
             </dl>
-            <a href="#" className="side-link">
-              Kelola Password di Portal SSO UMY <ExternalLink size={13} />
-            </a>
           </section>
 
           <section className="pcard">
@@ -239,7 +239,7 @@ export default function Profile() {
               <strong>Kendala Nomor WhatsApp atau Identitas?</strong>
               <p>
                 Kunjungi langsung <b>Pos Induk Keamanan Gedung AR Fachruddin A
-                  (Lantai Dasar)</b> atau hubungi Call Center Satpam UMY di (0274)
+                (Lantai Dasar)</b> atau hubungi Call Center Satpam UMY di (0274)
                 387656 ext. 110.
               </p>
             </div>

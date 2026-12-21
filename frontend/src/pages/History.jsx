@@ -33,6 +33,7 @@ export default function History() {
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
   const targetId = searchParams.get("id");
+
   // Membuka Riwayat berarti semua laporan sudah dilihat
   useEffect(() => {
     tandaiDibaca();
@@ -165,7 +166,7 @@ export default function History() {
             >
               <div className="hist-top">
                 <span className={`rep-status ${r.tone}`}>{r.status}</span>
-                <span className="muted small">{r.id}</span>
+                <span className="muted small">#{String(r.id).slice(0, 8).toUpperCase()}</span>
               </div>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem" }}>
                 <div>
@@ -222,7 +223,7 @@ export default function History() {
                   {selectedReport.title}
                 </h2>
                 <p className="muted small" style={{ margin: 0 }}>
-                  ID Laporan: {selectedReport.id}
+                  ID Laporan: #{String(selectedReport.id).slice(0, 8).toUpperCase()}
                 </p>
               </div>
               <button

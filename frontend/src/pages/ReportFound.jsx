@@ -102,8 +102,8 @@ export default function ReportFound() {
 
       <form className="form-layout" noValidate onSubmit={submit}>
         <div className="form-main">
-          <FormCard num="1" title="Dokumentasi Foto Temuan" subtitle="Sertakan foto barang yang ditemukan dari beberapa sudut.">
-            <PhotoPicker files={files} setFiles={setFiles} max={3} label="Unggah Foto Fisik" />
+          <FormCard num="1" title="Dokumentasi Foto Temuan" subtitle="Sertakan satu foto barang yang jelas dan tidak buram.">
+            <PhotoPicker files={files} setFiles={setFiles} max={1} label="Unggah Foto Fisik" />
             {err.foto && <small className="ferror" role="alert">{err.foto}</small>}
           </FormCard>
 
@@ -228,7 +228,7 @@ export default function ReportFound() {
           <Steps
             title="Panduan Amanah Temuan"
             steps={[
-              { title: "Foto & Isi Formulir", text: "Dokumentasikan barang dari beberapa sudut dan isi rincian." },
+              { title: "Foto & Isi Formulir", text: "Foto barang dengan jelas, lalu isi rinciannya." },
               { title: "Serahkan Fisik ke Satpam", text: "Bawa barang ke pos satpam terdekat paling lambat 1x24 jam." },
               { title: "Pemantauan Tiap Amanah", text: "Pantau status laporan di halaman Riwayat Laporan." },
             ]}

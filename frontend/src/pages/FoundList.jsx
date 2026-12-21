@@ -25,11 +25,11 @@ export default function FoundList() {
   return (
     <main className="page">
       <div className="page-head">
-        <span className="eyebrow">KOLEKSI TERVERIFIKASI KAMPUS TERPADU</span>
+        <span className="eyebrow">KATALOG BARANG TEMUAN KAMPUS</span>
         <h1>Daftar Barang Temuan Kampus</h1>
         <p className="muted">
-          Katalog barang temuan yang telah diverifikasi dan diamankan oleh
-          petugas keamanan. Temukan barang Anda dan ajukan klaim secara online.
+          Barang temuan yang dilaporkan civitas kampus dan dititipkan ke pos
+          satpam. Temukan barang Anda dan ajukan klaim secara online.
         </p>
       </div>
 
@@ -76,7 +76,7 @@ export default function FoundList() {
             title="Alur Pengambilan Amanah"
             steps={[
               { title: "Ajukan Klaim Daring", text: "Klik tombol klaim pada barang, lalu isi ciri khas atau bukti kepemilikan." },
-              { title: "Verifikasi Petugas", text: "Petugas pos satpam mencocokkan KTM, data login SSO, dan bukti kepemilikan." },
+              { title: "Verifikasi Petugas", text: "Petugas pos satpam mencocokkan KTM dan bukti kepemilikan dengan barang aslinya." },
               { title: "Serah Terima & Berita Acara", text: "Ambil barang di pos yang ditentukan dengan membawa KTM asli." },
             ]}
           />

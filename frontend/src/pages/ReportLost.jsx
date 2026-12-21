@@ -67,7 +67,7 @@ export default function ReportLost() {
         <h1>Formulir Lapor Kehilangan Barang</h1>
         <p className="muted">
           Daftarkan barang yang hilang. Anda akan diberi tahu jika ada
-          temuan yang cocok di 14 pos satpam kampus.
+          temuan yang cocok di pos satpam kampus.
         </p>
       </div>
 
@@ -99,7 +99,7 @@ export default function ReportLost() {
               <textarea className="finput-solo" name="ciri" rows={4} maxLength={BATAS.ciri[1]} aria-invalid={!!err.ciri} value={f.ciri} onChange={set} required />
             </Field>
             <Field label="Lampiran Foto Bukti Kepemilikan (opsional)" hint="Foto nota, box, atau foto lama bersama barang.">
-              <PhotoPicker files={files} setFiles={setFiles} max={3} label="Tarik foto ke sini atau pilih berkas" />
+              <PhotoPicker files={files} setFiles={setFiles} max={1} label="Tarik foto ke sini atau pilih berkas" />
             </Field>
           </FormCard>
 
@@ -139,8 +139,8 @@ export default function ReportLost() {
             horizontal
             title="Alur Pengembalian Amanah"
             steps={[
-              { title: "Laporan Terdaftar di Radar BK3", text: "Data kehilangan dicatat dan dibandingkan dengan temuan di pos satpam." },
-              { title: "Notifikasi Kecocokan Instan", text: "Jika ada temuan yang cocok, kamu dikabari lewat WhatsApp dan email." },
+              { title: "Laporan Terdaftar di Sistem", text: "Data kehilangan dicatat dan dibandingkan dengan temuan di pos satpam." },
+              { title: "Notifikasi Kecocokan Instan", text: "Jika ada temuan yang cocok, notifikasi muncul di ikon lonceng saat kamu membuka web." },
               { title: "Pengambilan & Bukti Serah", text: "Ambil barang di pos dengan KTM asli dan tanda tangan berita acara." },
             ]}
           />

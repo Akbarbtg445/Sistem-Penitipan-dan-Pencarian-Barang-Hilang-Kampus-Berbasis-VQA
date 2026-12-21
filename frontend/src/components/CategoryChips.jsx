@@ -6,6 +6,8 @@ import {
   Laptop,
   Wallet,
   KeyRound,
+  Shirt,
+  Package,
 } from "lucide-react";
 
 // "match" = nilai field category pada data barang (src/data/items.js)
@@ -15,6 +17,8 @@ export const categoryChips = [
   { id: "elec", label: "Elektronik & Gadget", icon: Laptop, match: ["ELEKTRONIK & GADGET"] },
   { id: "wallet", label: "Dompet & Kartu KTM", icon: Wallet, match: ["DOMPET & KARTU KTM"] },
   { id: "key", label: "Kunci & Kendaraan", icon: KeyRound, match: ["KUNCI & KENDARAAN"] },
+  { id: "bag", label: "Pakaian & Tas", icon: Shirt, match: ["PAKAIAN & TAS"] },
+  { id: "other", label: "Lainnya", icon: Package, match: ["LAINNYA"] },
 ];
 
 export default function CategoryChips({ active, onChange, historyCount = 0 }) {
