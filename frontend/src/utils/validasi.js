@@ -50,7 +50,7 @@ export function cekTeks(nilai, label, [min, maks], wajib = true) {
   if (!s) return wajib ? `${label} wajib diisi.` : "";
   if (s.length < min) return `${label} minimal ${min} karakter (sekarang ${s.length}).`;
   if (s.length > maks) return `${label} maksimal ${maks} karakter (sekarang ${s.length}).`;
-  if (/(\p{L})\1{5,}|lorem ipsum/iu.test(s)) return `${label} belum jelas, tuliskan dengan kata-kata.`;
+  if (/(\p{L})\1{5,}|lorem ipsum|asdf|qwer|zxcv|hjkl|\p{L}{25,}/iu.test(s)) return `${label} belum jelas, tuliskan dengan kata-kata.`;
   if (wajib && (!/\p{L}/u.test(s) || /^(.)\1+$/iu.test(s.replace(/\s/g, "")))) {
     return `${label} belum jelas, tuliskan dengan kata-kata.`;
   }
@@ -64,10 +64,11 @@ export function cekNamaBarang(nama) {
   const salah = cekTeks(nama, "Nama barang", BATAS.nama);
   if (salah) return salah;
   if (BUKAN_BARANG.test(nama.trim())) {
-    return "Nama barang tidak valid.";
+    return "Laporan ini khusus barang. Untuk orang atau hewan, hubungi pos satpam terdekat.";
   }
   return "";
 }
+
 export function cekTanggal(tanggal, label, sekarang = Date.now()) {
   if (!tanggal) return `${label} wajib diisi.`;
   const d = /^\d{4}-\d{2}-\d{2}$/.test(tanggal) ? new Date(`${tanggal}T00:00:00Z`) : null;
@@ -144,7 +145,7 @@ export function validasiKehilangan(f, sekarang = Date.now()) {
 export function validasiTemuan(f, jumlahFoto, sekarang = Date.now()) {
   const kini = waktuWIB(sekarang);
   let jam = "";
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(f.jam)) jam = "Lengkapi jam, termasuk AM/PM jika ada.";
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(f.jam)) jam = "Jam wajib diisi.";
   else if (f.tanggal === kini.tanggal && f.jam > kini.jam) jam = "Jam tidak boleh melebihi waktu saat ini.";
 
   return ringkas({

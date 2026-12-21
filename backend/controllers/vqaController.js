@@ -5,13 +5,14 @@ const PYTHON_VQA_URL =
   process.env.PYTHON_VQA_URL ||
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}/api/vqa/py` : 'http://127.0.0.1:8000');
 
-async function panggilPython(path, body) {
+async function panggilPython(path, body, timeoutMs) {
   let pyRes;
   try {
     pyRes = await fetch(`${PYTHON_VQA_URL}/${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
+      signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
     });
   } catch (err) {
     console.error('Layanan VQA tidak bisa dihubungi:', err.message);
@@ -28,6 +29,8 @@ async function panggilPython(path, body) {
   }
   throw new ErrorPermintaan('Layanan AI gagal memproses permintaan. Coba lagi nanti.', 502);
 }
+
+exports.panggilPython = panggilPython;
 
 exports.analyzeVqa = async (req, res) => {
   try {
@@ -79,15 +82,23 @@ exports.analyzeVqa = async (req, res) => {
 
     const keywords = [...new Set(rawKeywords)];
 
+    // Kata dari kategori bernilai 2, kata lain (warna, bahan, teks) bernilai 1.
+    // Barang baru ditampilkan kalau nilainya minimal 2, supaya satu kata kebetulan
+    // (misalnya warna "putih") tidak dianggap cocok.
+    const kataKategori = new Set(
+      String(hasil.kategori || '').toLowerCase().split(/[\s,/()-]+/).filter((k) => k.length > 2)
+    );
+    const hitungNilai = (hay) => keywords.reduce(
+      (n, kw) => (hay.includes(kw) ? n + (kataKategori.has(kw) ? 2 : 1) : n), 0
+    );
+    const skor = (nilai) => Math.min(95, 40 + nilai * 12);
+
     // Skor kecocokan dengan Barang Temuan
     const foundMatches = semuaTemuan
       .map((item) => {
         const hay = `${item.nama_barang || ''} ${item.kategori || ''} ${item.kategori_barang || ''} ${item.deskripsi_barang || ''} ${item.ciri_khusus || ''}`.toLowerCase();
-        let hit = 0;
-        keywords.forEach((kw) => {
-          if (hay.includes(kw)) hit += 1;
-        });
-        const score = Math.min(98, 55 + hit * 14);
+        const hit = hitungNilai(hay);
+        const score = skor(hit);
         return {
           id: item.id_temuan,
           type: 'found',
@@ -101,7 +112,7 @@ exports.analyzeVqa = async (req, res) => {
           hit,
         };
       })
-      .filter((m) => m.hit > 0)
+      .filter((m) => m.hit >= 2)
       .sort((a, b) => b.hit - a.hit)
       .slice(0, 6);
 
@@ -109,11 +120,8 @@ exports.analyzeVqa = async (req, res) => {
     const lostMatches = semuaHilang
       .map((item) => {
         const hay = `${item.nama_barang || ''} ${item.kategori || ''} ${item.kategori_barang || ''} ${item.warna_barang || ''} ${item.deskripsi_ciri || ''} ${item.ciri_khusus || ''}`.toLowerCase();
-        let hit = 0;
-        keywords.forEach((kw) => {
-          if (hay.includes(kw)) hit += 1;
-        });
-        const score = Math.min(98, 55 + hit * 14);
+        const hit = hitungNilai(hay);
+        const score = skor(hit);
         return {
           id: item.id_laporan,
           type: 'lost',
@@ -121,6 +129,7 @@ exports.analyzeVqa = async (req, res) => {
           category: item.kategori || item.kategori_barang || '-',
           color: item.warna_barang || '-',
           place: item.lokasi_hilang || '-',
+          // Ciri khusus laporan kehilangan bersifat privat: dipakai untuk verifikasi klaim
           description: 'Ciri khusus disembunyikan untuk verifikasi pemilik.',
           date: item.tanggal_hilang || '-',
           image: item.foto_referensi || '',
@@ -128,7 +137,7 @@ exports.analyzeVqa = async (req, res) => {
           hit,
         };
       })
-      .filter((m) => m.hit > 0)
+      .filter((m) => m.hit >= 2)
       .sort((a, b) => b.hit - a.hit)
       .slice(0, 6);
 

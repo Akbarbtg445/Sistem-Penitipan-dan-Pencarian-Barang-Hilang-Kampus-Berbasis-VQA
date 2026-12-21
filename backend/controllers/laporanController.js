@@ -1,5 +1,17 @@
 const supabase = require('../config/supabase');
 const { ErrorPermintaan, STATUS_SELESAI, cekEmailKampus, cekId, kirimError, validasiLaporan } = require('../utils/validasi');
+const { panggilPython } = require('./vqaController');
+
+// Foto temuan dicek AI: tolak kalau isinya orang atau hewan.
+// Kalau layanan AI sedang bermasalah, laporan tetap boleh dikirim.
+async function pastikanFotoBarang(imageBase64) {
+  try {
+    await panggilPython('analyze', { imageBase64 }, 25000);
+  } catch (err) {
+    if (err instanceof ErrorPermintaan && err.kode === 400) throw err;
+    console.error('Cek foto AI dilewati:', err.message);
+  }
+}
 
 // Upload foto yang sudah lolos bacaFoto() ke Supabase Storage bucket 'foto_barang'
 async function uploadFotoKeStorage(foto, folderPrefix) {
@@ -33,6 +45,8 @@ exports.buatLaporan = async (req, res) => {
     const { isLost } = d;
     const namaTabel = isLost ? 'laporan_kehilangan' : 'barang_temuan';
     const waktuTimestamp = `${d.date}T${d.time}:00`;
+
+    if (!isLost) await pastikanFotoBarang(req.body.imageBase64);
 
     const uploadedUrl = await uploadFotoKeStorage(d.foto, isLost ? 'kehilangan' : 'temuan');
 
