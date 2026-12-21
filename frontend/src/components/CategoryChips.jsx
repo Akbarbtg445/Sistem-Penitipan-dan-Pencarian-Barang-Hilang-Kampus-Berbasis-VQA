@@ -12,8 +12,8 @@ import {
 export const categoryChips = [
   { id: "all", label: "Semua Kategori", icon: LayoutGrid, match: null },
   { id: "bottle", label: "Botol & Tumbler", icon: GlassWater, match: ["BOTOL & TUMBLER"] },
-  { id: "elec", label: "Elektronik & Gadget", icon: Laptop, match: ["ELEKTRONIK & ALAT UJIAN"] },
-  { id: "wallet", label: "Dompet & Kartu KTM", icon: Wallet, match: ["DOMPET & IDENTITAS"] },
+  { id: "elec", label: "Elektronik & Gadget", icon: Laptop, match: ["ELEKTRONIK & GADGET"] },
+  { id: "wallet", label: "Dompet & Kartu KTM", icon: Wallet, match: ["DOMPET & KARTU KTM"] },
   { id: "key", label: "Kunci & Kendaraan", icon: KeyRound, match: ["KUNCI & KENDARAAN"] },
 ];
 

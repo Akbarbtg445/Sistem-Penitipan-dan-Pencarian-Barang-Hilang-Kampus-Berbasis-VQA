@@ -348,3 +348,8 @@ textarea.finput-solo { resize: vertical; }
   text-align: center; padding: 18px 0 14px; color: var(--muted); font-size: 12px;
 }
 .empty-mini svg { color: var(--green-700); }
+.ferror { display: block; margin-top: 5px; font-size: 12px; font-weight: 600; color: #c02626; }
+.finput-solo[aria-invalid="true"] { border-color: #d63b3b; }
+.btn-primary:disabled { opacity: .55; cursor: not-allowed; }
+/* Tombol kamera hanya tampil di HP/tablet */
+@media not all and (pointer: coarse) { .khusus-hp { display: none !important; } }

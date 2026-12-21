@@ -6,6 +6,8 @@ const klaimRoutes = require('./routes/klaimRoutes');
 const laporanRoutes = require('./routes/laporanRoutes');
 const vqaRoutes = require('./routes/vqaRoutes');
 
+const { ErrorPermintaan, kirimError } = require('./utils/validasi');
+
 const app = express();
 
 app.use(cors());
@@ -15,6 +17,21 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use('/api/klaim', klaimRoutes);
 app.use('/api/laporan', laporanRoutes);
 app.use('/api/vqa', vqaRoutes);
+
+app.use('/api', (req, res) => {
+  res.status(404).json({ status: 'error', message: 'Endpoint tidak ditemukan.' });
+});
+
+// JSON rusak atau body terlalu besar: balas JSON, bukan halaman HTML bawaan Express
+app.use((err, req, res, next) => {
+  if (err.type === 'entity.too.large') {
+    return kirimError(res, 'body', new ErrorPermintaan('Ukuran data terlalu besar.', 413));
+  }
+  if (err.type === 'entity.parse.failed') {
+    return kirimError(res, 'body', new ErrorPermintaan('Format data tidak valid.'));
+  }
+  return kirimError(res, 'server', err);
+});
 
 if (require.main === module) {
   const PORT = process.env.PORT || 3000;

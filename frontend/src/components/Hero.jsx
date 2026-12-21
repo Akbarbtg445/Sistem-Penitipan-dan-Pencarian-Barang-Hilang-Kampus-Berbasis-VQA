@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
-import { Search, ScanLine, Loader2, X, Sparkles } from "lucide-react";
+import { Search, ScanLine, Loader2, X, Sparkles, Camera, Upload } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { ACCEPT_FOTO, cekFoto } from "../utils/validasi";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
 
@@ -38,23 +39,31 @@ function compressImageFile(file, maxDim = 1024, quality = 0.8) {
 export default function Hero({ query = "", onQueryChange = () => {} }) {
   const { user } = useAuth();
   const fileInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
+  const [pilihSumber, setPilihSumber] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [vqaResult, setVqaResult] = useState(null);
   const [scanError, setScanError] = useState("");
 
   const handleScanClick = () => {
     if (scanning) return;
-    fileInputRef.current?.click();
+    // Di HP tampilkan pilihan file atau kamera; di laptop langsung pilih file
+    if (window.matchMedia("(pointer: coarse)").matches) setPilihSumber((v) => !v);
+    else fileInputRef.current?.click();
   };
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
+    setPilihSumber(false);
     e.target.value = "";
     if (!file) return;
 
-    setScanning(true);
-    setScanError("");
     setVqaResult(null);
+    const salah = cekFoto(file);
+    setScanError(salah);
+    if (salah) return;
+
+    setScanning(true);
 
     try {
       const compressedBase64 = await compressImageFile(file);
@@ -77,7 +86,7 @@ export default function Hero({ query = "", onQueryChange = () => {} }) {
         throw new Error(json.message || json.detail || "Gagal menganalisis foto.");
       }
 
-      const data = json.data || {};
+      const data = json.result || {};
       setVqaResult(data);
 
       const keyword =
@@ -135,7 +144,7 @@ export default function Hero({ query = "", onQueryChange = () => {} }) {
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept={ACCEPT_FOTO}
           onChange={handleFileChange}
           style={{ display: "none" }}
         />
@@ -151,6 +160,25 @@ export default function Hero({ query = "", onQueryChange = () => {} }) {
         </button>
       </div>
 
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handleFileChange}
+        style={{ display: "none" }}
+      />
+
+      {pilihSumber && !scanning && (
+        <div style={{ display: "flex", justifyContent: "center", gap: "0.6rem", marginTop: "0.75rem" }}>
+          <button type="button" className="btn-outline" onClick={() => fileInputRef.current?.click()}>
+            <Upload size={15} /> Pilih File
+          </button>
+          <button type="button" className="btn-outline" onClick={() => cameraInputRef.current?.click()}>
+            <Camera size={15} /> Kamera
+          </button>
+        </div>
+      )}
       {scanning && (
         <p className="muted" style={{ marginTop: "0.65rem", fontSize: "0.88rem" }}>
           Menganalisis ciri visual foto menggunakan AI VQA...

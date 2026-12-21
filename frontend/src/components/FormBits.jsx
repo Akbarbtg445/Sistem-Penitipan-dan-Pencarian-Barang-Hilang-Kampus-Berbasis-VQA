@@ -1,23 +1,27 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Camera, X, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { ACCEPT_FOTO, KATEGORI, cekFoto } from "../utils/validasi";
 
-export const categories = [
-  "Botol & Tumbler",
-  "Elektronik & Gadget",
-  "Dompet & Kartu KTM",
-  "Kunci & Kendaraan",
-  "Pakaian & Tas",
-  "Lainnya",
-];
+export const categories = KATEGORI;
 
-export function Field({ label, required, hint, children }) {
+// Bawa pengguna ke isian pertama yang bermasalah
+export function fokusErrorPertama(form) {
+  requestAnimationFrame(() => {
+    const el = form.querySelector('[aria-invalid="true"], .ferror');
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    el?.focus?.({ preventScroll: true });
+  });
+}
+
+export function Field({ label, required, hint, error, children }) {
   return (
     <div className="ffield">
       <label className="flabel">
         {label} {required && <span className="req">*</span>}
       </label>
       {children}
+      {error && <small className="ferror" role="alert">{error}</small>}
       {hint && <small className="fhint">{hint}</small>}
     </div>
   );
@@ -41,22 +45,37 @@ export function FormCard({ num, title, subtitle, children }) {
 export function PhotoPicker({ files, setFiles, max = 3, label = "Unggah Foto" }) {
   const urls = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
 
+  const [error, setError] = useState("");
+
   const onPick = (e) => {
     const picked = Array.from(e.target.files);
-    setFiles([...files, ...picked].slice(0, max));
     e.target.value = "";
+    const masalah = picked.map(cekFoto).filter(Boolean);
+    const bagus = [...files, ...picked.filter((file) => !cekFoto(file))];
+    if (bagus.length > max) masalah.push(`Maksimal ${max} foto, sisanya tidak ditambahkan.`);
+    setError(masalah.join(" "));
+    setFiles(bagus.slice(0, max));
   };
 
   const remove = (i) => setFiles(files.filter((_, x) => x !== i));
 
   return (
+    <>
     <div className="photo-grid">
       {files.length < max && (
         <label className="photo-add">
           <Camera size={22} />
           <strong>{label}</strong>
-          <span>JPG/PNG, maks {max} foto</span>
-          <input type="file" accept="image/*" multiple hidden onChange={onPick} />
+          <span>JPG/PNG/WEBP, maks {max} foto</span>
+          <input type="file" accept={ACCEPT_FOTO} multiple hidden onChange={onPick} />
+        </label>
+      )}
+            {files.length < max && (
+        <label className="photo-add khusus-hp">
+          <Camera size={22} />
+          <strong>Ambil Foto</strong>
+          <span>Pakai kamera HP</span>
+          <input type="file" accept="image/*" capture="environment" hidden onChange={onPick} />
         </label>
       )}
       {urls.map((u, i) => (
@@ -68,6 +87,8 @@ export function PhotoPicker({ files, setFiles, max = 3, label = "Unggah Foto" })
         </div>
       ))}
     </div>
+    {error && <small className="ferror" role="alert">{error}</small>}
+    </>
   );
 }
 

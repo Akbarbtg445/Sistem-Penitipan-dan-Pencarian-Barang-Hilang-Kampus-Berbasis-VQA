@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { cekEmailKampus } from "../utils/validasi";
 
 // Logo: taruh file di frontend/public/logo-umy.png
 // Kalau file belum ada, otomatis tampil kotak "UMY".
@@ -31,7 +32,8 @@ export default function Login() {
 
   const submit = (e) => {
     e.preventDefault();
-    if (!email.includes("@")) return setError("Masukkan email yang valid.");
+    const emailSalah = cekEmailKampus(email);
+    if (emailSalah) return setError(emailSalah);
     if (password.length < 6) return setError("Password minimal 6 karakter.");
     setError("");
     login(email);
@@ -59,7 +61,7 @@ export default function Login() {
       </aside>
 
       <main className="login-form-wrap">
-        <form className="login-form" onSubmit={submit}>
+        <form className="login-form" noValidate onSubmit={submit}>
           <h1>Masuk ke Akun</h1>
           <p className="muted">Gunakan email kampus untuk melanjutkan.</p>
 
@@ -97,7 +99,7 @@ export default function Login() {
             </button>
           </div>
 
-          {error && <div className="form-error">{error}</div>}
+          {error && <div className="form-error" role="alert">{error}</div>}
 
           <button type="submit" className="btn-save login-btn">
             Masuk <ArrowRight size={16} />

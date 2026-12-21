@@ -43,22 +43,34 @@ class AskRequest(BaseModel):
     question: str
 
 
+class InputTidakValid(ValueError):
+    """Kesalahan data dari pengguna; pesannya aman ditampilkan."""
+
+
+MAKS_BYTE = 10 * 1024 * 1024
+MAKS_PIKSEL = 40_000_000
+
+
 def compress_to_data_url(data_url: str) -> str:
+    # Hanya menerima base64. URL sengaja ditolak supaya layanan ini tidak bisa
+    # dipakai orang lain untuk membuka alamat internal (SSRF).
     if not data_url:
-        raise ValueError("imageBase64 kosong.")
+        raise InputTidakValid("Gambar wajib disertakan.")
+    encoded = data_url.split(",", 1)[1] if data_url.startswith("data:") and "," in data_url else data_url
+    if len(encoded) * 3 / 4 > MAKS_BYTE:
+        raise InputTidakValid("Ukuran gambar maksimal 10 MB.")
 
-    if data_url.startswith("http://") or data_url.startswith("https://"):
-        img_resp = requests.get(data_url, timeout=15)
-        img_resp.raise_for_status()
-        img_bytes = img_resp.content
-    else:
-        if "," in data_url:
-            _, encoded = data_url.split(",", 1)
-        else:
-            encoded = data_url
-        img_bytes = base64.b64decode(encoded)
+    try:
+        img_bytes = base64.b64decode(encoded, validate=True)
+        img = Image.open(io.BytesIO(img_bytes), formats=["JPEG", "PNG", "WEBP"])
+        terlalu_besar = img.width * img.height > MAKS_PIKSEL
+        if not terlalu_besar:
+            img = img.convert("RGB")
+    except Exception as err:
+        raise InputTidakValid("File bukan gambar JPG, PNG, atau WEBP yang valid.") from err
+    if terlalu_besar:
+        raise InputTidakValid("Resolusi gambar terlalu besar.")
 
-    img = Image.open(io.BytesIO(img_bytes)).convert("RGB")
     img.thumbnail((1280, 1280))
 
     buf = io.BytesIO()
@@ -67,16 +79,42 @@ def compress_to_data_url(data_url: str) -> str:
     return f"data:image/jpeg;base64,{b64_small}"
 
 
+def rapikan_hasil(parsed) -> dict:
+    """Jawaban model tidak selalu sesuai format, jadi tipe dan panjangnya dipaksa di sini."""
+    if not isinstance(parsed, dict):
+        parsed = {}
+
+    def teks(nilai, default: str) -> str:
+        if isinstance(nilai, list):
+            nilai = ", ".join(str(v) for v in nilai if isinstance(v, (str, int, float)))
+        if not isinstance(nilai, str) or not nilai.strip() or nilai.strip() == "...":
+            return default
+        return nilai.strip()[:100]
+
+    daftar = parsed.get("teks")
+    daftar = daftar if isinstance(daftar, list) else []
+    return {
+        "kategori": teks(parsed.get("kategori"), "Lainnya"),
+        "warna": teks(parsed.get("warna"), "Tidak terdeteksi"),
+        "bahan": teks(parsed.get("bahan"), "Tidak terdeteksi"),
+        "teks": [str(t).strip()[:60] for t in daftar if isinstance(t, (str, int, float)) and str(t).strip()][:5],
+    }
+
+
+def ke_http_error(nama: str, err: Exception) -> HTTPException:
+    if isinstance(err, InputTidakValid):
+        return HTTPException(status_code=400, detail=str(err))
+    print(f"ERROR {nama}:", err)
+    return HTTPException(status_code=502, detail="Layanan AI gagal memproses gambar.")
+
+
 def get_free_vision_models() -> list[str]:
     return [
-        "google/gemini-2.5-flash",
-        "google/gemini-2.0-flash-001",
+        "google/gemini-3.8-flash",  # berbayar: butuh saldo atau BYOK, kalau gagal lanjut ke bawah
+        "google/gemma-4-31b-it:free",
+        "google/gemma-4-26b-a4b-it:free",
+        "nvidia/nemotron-3.5-super-vl:free",
         "openrouter/free",
-        "google/gemma-3-27b-it:free",
-        "google/gemma-3-12b-it:free",
-        "qwen/qwen2.5-vl-72b-instruct:free",
-        "meta-llama/llama-3.2-11b-vision-instruct:free",
-        "mistralai/mistral-small-3.1-24b-instruct:free",
     ]
 
 
@@ -104,7 +142,7 @@ def call_vision_llm(messages: list, temperature: float = 0.2) -> str:
                     "temperature": temperature,
                     "max_tokens": 1500,
                 },
-                timeout=20,
+                timeout=40,
             )
             if resp.status_code == 200:
                 data = resp.json()
@@ -181,26 +219,20 @@ async def analyze_image(req: AnalyzeRequest):
             temperature=0.1,
         )
 
-        parsed = extract_json_object(raw_text)
-        teks_list = parsed.get("teks") if isinstance(parsed.get("teks"), list) else []
-
         return {
             "status": "success",
-            "data": {
-                "kategori": parsed.get("kategori") or "Lainnya",
-                "warna": parsed.get("warna") or "Tidak terdeteksi",
-                "bahan": parsed.get("bahan") or "Tidak terdeteksi",
-                "teks": teks_list,
-            },
+            "data": rapikan_hasil(extract_json_object(raw_text)),
         }
     except Exception as e:
-        print("ERROR /analyze:", e)
-        raise HTTPException(status_code=500, detail=str(e))
+        raise ke_http_error("/analyze", e)
 
 
 @app.post("/ask")
 async def ask_image(req: AskRequest):
     try:
+        pertanyaan = req.question.strip()
+        if not 3 <= len(pertanyaan) <= 300:
+            raise InputTidakValid("Pertanyaan harus 3 sampai 300 karakter.")
         image_url = compress_to_data_url(req.imageBase64)
 
         answer = call_vision_llm(
@@ -213,7 +245,7 @@ async def ask_image(req: AskRequest):
                             "text": (
                                 "Kamu adalah asisten AI Lost & Found kampus UMY. "
                                 "Jawab pertanyaan pengguna berikut secara singkat, jelas, dan akurat dalam Bahasa Indonesia berdasarkan foto ini.\n"
-                                f"Pertanyaan: {req.question}"
+                                f"Pertanyaan: {pertanyaan}"
                             ),
                         },
                         {"type": "image_url", "image_url": {"url": image_url}},
@@ -228,8 +260,7 @@ async def ask_image(req: AskRequest):
             "answer": answer,
         }
     except Exception as e:
-        print("ERROR /ask:", e)
-        raise HTTPException(status_code=500, detail=str(e))
+        raise ke_http_error("/ask", e)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { X, CheckCircle2, Send, Pencil } from "lucide-react";
 import { useReports } from "../context/ReportsContext";
+import { useAuth } from "../context/AuthContext";
 
 function fileToBase64(file, maxSize = 1024, quality = 0.8) {
   return new Promise((resolve, reject) => {
@@ -38,11 +39,14 @@ export default function PreviewModal({ title, rows, files = [], report, onClose 
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { addReport } = useReports();
+  const { user } = useAuth();
+  const [error, setError] = useState("");
   const urls = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
 
   const send = async () => {
     try {
       setLoading(true);
+      setError("");
       let imageBase64 = null;
       if (files.length > 0) {
         imageBase64 = await fileToBase64(files[0]);
@@ -50,11 +54,12 @@ export default function PreviewModal({ title, rows, files = [], report, onClose 
 
       await addReport({
         ...report,
+        reporterEmail: user?.email,
         imageBase64,
       });
       setSent(true);
     } catch (err) {
-      alert("ERROR DATABASE: " + err.message);
+      setError(err.message || "Laporan gagal dikirim. Coba lagi.");
       console.error(err);
     } finally {
       setLoading(false);
@@ -109,6 +114,7 @@ export default function PreviewModal({ title, rows, files = [], report, onClose 
                   </div>
                 ))}
               </dl>
+              {error && <div className="form-error" role="alert">{error}</div>}
             </div>
 
             <div className="modal-foot">
