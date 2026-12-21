@@ -5,6 +5,7 @@ require('dotenv').config();
 const klaimRoutes = require('./routes/klaimRoutes');
 const laporanRoutes = require('./routes/laporanRoutes');
 const vqaRoutes = require('./routes/vqaRoutes');
+const profilRoutes = require('./routes/profilRoutes');
 
 const { ErrorPermintaan, kirimError } = require('./utils/validasi');
 
@@ -17,6 +18,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use('/api/klaim', klaimRoutes);
 app.use('/api/laporan', laporanRoutes);
 app.use('/api/vqa', vqaRoutes);
+app.use('/api/profil', profilRoutes);
 
 app.use('/api', (req, res) => {
   res.status(404).json({ status: 'error', message: 'Endpoint tidak ditemukan.' });

@@ -381,3 +381,14 @@ textarea.finput-solo { resize: vertical; }
 .kontak-telp { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; text-decoration: none; }
 .kontak-pos { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
 .kontak-pos li { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--green-50); border-radius: 10px; }
+
+/* Kontak penemu / pengklaim */
+.kontak-orang { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; background: #fff; text-align: left; }
+.kontak-orang-head { display: flex; gap: 10px; align-items: center; }
+.kontak-orang-head > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; word-break: break-word; }
+.kontak-orang-ikon { width: 32px; height: 32px; border-radius: 50%; background: var(--green-50); color: var(--green-700, #166534); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.kontak-orang-aksi { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.kontak-orang-aksi a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.klaim-masuk { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.klaim-bukti { padding: 10px 12px; border-radius: 10px; background: #f8fafc; font-size: 13px; }
+.klaim-bukti p { margin: 4px 0 6px; white-space: pre-wrap; }

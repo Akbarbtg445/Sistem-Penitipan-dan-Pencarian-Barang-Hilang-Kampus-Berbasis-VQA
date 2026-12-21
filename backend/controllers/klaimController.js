@@ -2,6 +2,9 @@ const supabase = require('../config/supabase');
 const {
   ErrorPermintaan, STATUS_KLAIM, STATUS_SELESAI, cekEmailKampus, cekId, kirimError, validasiKlaim,
 } = require('../utils/validasi');
+const { ambilProfilBanyak } = require('./profilController');
+
+const MASIH_DIBAWA = 'Masih dibawa pelapor';
 
 async function ambilBarang(id_temuan) {
   const { data, error } = await supabase
@@ -84,11 +87,20 @@ exports.klaimSaya = async (req, res) => {
     // Nama barang untuk klaim yang diajukan akun ini
     const idLain = [...new Set((resKeluar.data || []).map((k) => k.id_temuan))];
     const { data: barangLain, error: e2 } = idLain.length
-      ? await supabase.from('barang_temuan').select('id_temuan, nama_barang, status_barang').in('id_temuan', idLain)
+      ? await supabase
+        .from('barang_temuan')
+        .select('id_temuan, nama_barang, status_barang, email_penemu, pos_penyimpanan')
+        .in('id_temuan', idLain)
       : { data: [], error: null };
     if (e2) throw e2;
 
     const barang = new Map([...(temuanSaya || []), ...(barangLain || [])].map((b) => [b.id_temuan, b]));
+    const klaimMasuk = (resMasuk.data || []).filter((k) => k.email_pengklaim !== email);
+    const profil = await ambilProfilBanyak([
+      ...klaimMasuk.map((k) => k.email_pengklaim),
+      ...(barangLain || []).map((b) => b.email_penemu),
+    ]);
+
     const rapikan = (k) => ({
       id_klaim: k.id_klaim,
       id_temuan: k.id_temuan,
@@ -102,8 +114,26 @@ exports.klaimSaya = async (req, res) => {
     res.status(200).json({
       status: 'success',
       data: {
-        masuk: (resMasuk.data || []).filter((k) => k.email_pengklaim !== email).map(rapikan),
-        keluar: (resKeluar.data || []).map(rapikan),
+        // Penemu melihat kontak & bukti dari orang yang mengklaim barangnya
+        masuk: klaimMasuk.map((k) => ({
+          ...rapikan(k),
+          email_pengklaim: k.email_pengklaim,
+          no_wa_pengklaim: profil.get(k.email_pengklaim)?.no_wa || '',
+          bukti_kepemilikan: k.bukti_kepemilikan || '',
+        })),
+        // Pengklaim melihat kontak penemu hanya kalau barang masih dibawa penemunya
+        keluar: (resKeluar.data || []).map((k) => {
+          const b = barang.get(k.id_temuan) || {};
+          const dibawa = b.pos_penyimpanan === MASIH_DIBAWA;
+          const p = dibawa ? profil.get(String(b.email_penemu || '').toLowerCase()) : null;
+          return {
+            ...rapikan(k),
+            lokasi_barang: b.pos_penyimpanan || '',
+            penemu: dibawa
+              ? { nama: p?.nama || '', email: b.email_penemu || '', no_wa: p?.no_wa || '' }
+              : null,
+          };
+        }),
       },
     });
   } catch (error) {
