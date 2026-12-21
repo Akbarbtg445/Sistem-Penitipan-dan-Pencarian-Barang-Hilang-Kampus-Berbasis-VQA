@@ -26,6 +26,7 @@ export default function Profile() {
   const [form, setForm] = useState(initialData);
 
   const [err, setErr] = useState({});
+  const [konfirmasiKeluar, setKonfirmasiKeluar] = useState(false);
 
   const hasNim = user?.nim && user.nim !== "-";
   const hasPhone = saved.phone.trim() !== "";
@@ -238,7 +239,7 @@ export default function Profile() {
               <strong>Kendala Nomor WhatsApp atau Identitas?</strong>
               <p>
                 Kunjungi langsung <b>Pos Induk Keamanan Gedung AR Fachruddin A
-                (Lantai Dasar)</b> atau hubungi Call Center Satpam UMY di (0274)
+                  (Lantai Dasar)</b> atau hubungi Call Center Satpam UMY di (0274)
                 387656 ext. 110.
               </p>
             </div>
@@ -249,12 +250,36 @@ export default function Profile() {
               <strong>Keluar dari Akun</strong>
               <p>Akhiri sesi login di perangkat ini.</p>
             </div>
-            <button className="btn-logout" onClick={handleLogout}>
+            <button className="btn-logout" onClick={() => setKonfirmasiKeluar(true)}>
               <LogOut size={15} /> Logout
             </button>
           </section>
         </aside>
       </main>
-      </>
+
+      {konfirmasiKeluar && (
+        <div className="modal-overlay" onClick={() => setKonfirmasiKeluar(false)}>
+          <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <div>
+                <span className="modal-eyebrow">KELUAR AKUN</span>
+                <h3>Yakin ingin keluar?</h3>
+              </div>
+            </div>
+            <div className="modal-body">
+              <p className="muted small">Kamu perlu login lagi untuk membuat laporan atau mengajukan klaim.</p>
+            </div>
+            <div className="modal-foot">
+              <button type="button" className="btn-cancel" onClick={() => setKonfirmasiKeluar(false)} autoFocus>
+                Batal
+              </button>
+              <button type="button" className="btn-save" onClick={handleLogout}>
+                <LogOut size={15} /> Ya, Keluar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

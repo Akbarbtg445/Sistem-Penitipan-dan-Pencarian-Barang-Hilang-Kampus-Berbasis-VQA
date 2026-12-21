@@ -64,6 +64,7 @@ export default function Vqa() {
   const [q, setQ] = useState("");
   const [error, setError] = useState("");
   const [errorTanya, setErrorTanya] = useState("");
+  const [lihatFoto, setLihatFoto] = useState(false);
 
   const url = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
 
@@ -188,11 +189,14 @@ export default function Vqa() {
       <div className="vqa-grid">
         {/* Kiri: foto & hasil ekstraksi */}
         <section className="fcard">
-          <div className="side-card-title"><ScanSearch size={15} /> Analisis Citra</div>
+          <div className="side-card-title"><ScanSearch size={15} /> Analisis Foto Barang</div>
 
           <div className="vqa-view">
             {url ? (
-              <img src={url} alt="Foto barang" />
+              <button type="button" className="vqa-zoom" onClick={() => setLihatFoto(true)} aria-label="Perbesar foto">
+                <img src={url} alt="Foto barang" />
+                <span>Ketuk untuk memperbesar</span>
+              </button>
             ) : (
               <label className="vqa-empty">
                 <Upload size={28} />
@@ -485,6 +489,14 @@ export default function Vqa() {
         </div>
       )}
 
+      {lihatFoto && url && (
+        <div className="foto-penuh" onClick={() => setLihatFoto(false)}>
+          <button type="button" aria-label="Tutup foto" onClick={() => setLihatFoto(false)}>
+            <X size={22} />
+          </button>
+          <img src={url} alt="Foto barang ukuran penuh" onClick={(e) => e.stopPropagation()} />
+        </div>
+      )}
       <div className="privacy">
         <ShieldCheck size={18} />
         <div>

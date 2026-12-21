@@ -353,3 +353,10 @@ textarea.finput-solo { resize: vertical; }
 .btn-primary:disabled { opacity: .55; cursor: not-allowed; }
 /* Tombol kamera hanya tampil di HP/tablet */
 @media not all and (pointer: coarse) { .khusus-hp { display: none !important; } }
+/* Foto di halaman AI bisa diperbesar */
+.vqa-zoom { display: block; position: relative; width: 100%; height: 100%; padding: 0; border: 0; background: #0e1a14; cursor: zoom-in; }
+.vqa-zoom img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.vqa-zoom span { position: absolute; right: 8px; bottom: 8px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 6px; }
+.foto-penuh { position: fixed; inset: 0; z-index: 2000; background: rgba(0, 0, 0, .9); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.foto-penuh img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.foto-penuh button { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .15); color: #fff; display: grid; place-items: center; cursor: pointer; }
