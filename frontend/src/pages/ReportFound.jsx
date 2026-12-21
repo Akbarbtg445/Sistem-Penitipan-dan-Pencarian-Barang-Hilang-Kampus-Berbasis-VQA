@@ -123,7 +123,7 @@ export default function ReportFound() {
                 </select>
               </Field>
             </div>
-            <Field label="Ciri Khusus & Spesifikasi Detail" required error={err.deskripsi} hint="Minimal 20 karakter. Jangan sebutkan semua ciri; sisakan satu untuk verifikasi pemilik.">
+            <Field label="Ciri Khusus & Spesifikasi Detail" required error={err.deskripsi} hint="Minimal 10 karakter. Jangan sebutkan semua ciri; sisakan satu untuk verifikasi pemilik.">
               <textarea className="finput-solo" name="deskripsi" rows={4} maxLength={BATAS.ciri[1]} aria-invalid={!!err.deskripsi} value={f.deskripsi} onChange={set} placeholder="Warna, merek, stiker, goresan, isi, dll." required />
             </Field>
           </FormCard>
