@@ -3,17 +3,31 @@ import { Link } from "react-router-dom";
 import { ArrowRight, ArrowDownUp } from "lucide-react";
 import Hero from "../components/Hero";
 import CategoryChips, { categoryChips } from "../components/CategoryChips";
-import StatCards from "../components/StatCards";
+import StatCards, { filterStatus } from "../components/StatCards";
 import ItemCard from "../components/ItemCard";
 import CtaBanner from "../components/CtaBanner";
 import { items } from "../data/items";
 import { useReports } from "../context/ReportsContext";
 
 export default function Home() {
-  const { reports, laporanSaya } = useReports();
+  const { reports, belumDibaca } = useReports();
   const [cat, setCat] = useState("all");
   const [query, setQuery] = useState("");
   const [newestFirst, setNewestFirst] = useState(true);
+  const [statusAktif, setStatusAktif] = useState(null);
+
+  const labelStatus = {
+    menunggu: "Menunggu Pengambilan",
+    kembali: "Berhasil Dikembalikan",
+    hariIni: "Laporan Baru Hari Ini",
+  };
+
+  const pilihStatus = (id) => {
+    setStatusAktif(id);
+    if (id) {
+      setTimeout(() => document.getElementById("daftar-barang")?.scrollIntoView({ behavior: "smooth" }), 50);
+    }
+  };
 
   const active = categoryChips.find((c) => c.id === cat);
   const q = query.trim().toLowerCase();
@@ -28,7 +42,8 @@ export default function Home() {
       `${i.title} ${i.description} ${i.foundAt} ${i.category}`
         .toLowerCase()
         .includes(q);
-    return okCat && okQuery;
+    const okStatus = !statusAktif || filterStatus[statusAktif](i);
+    return okCat && okQuery && okStatus;
   });
 
   if (!newestFirst) filtered = [...filtered].reverse();
@@ -39,19 +54,26 @@ export default function Home() {
       <CategoryChips
         active={cat}
         onChange={setCat}
-        historyCount={laporanSaya.length}
+        historyCount={belumDibaca}
       />
-      <StatCards />
+      <StatCards aktif={statusAktif} onPilih={pilihStatus} />
 
-      <section className="section">
+      <section className="section" id="daftar-barang">
         <div className="section-head">
           <div>
             <h2 className="section-title">
-              {cat === "all" ? "Barang Temuan Terbaru" : active.label}{" "}
+              {statusAktif ? labelStatus[statusAktif] : cat === "all" ? "Barang Temuan Terbaru" : active.label}{" "}
               <span className="dot" />
             </h2>
+            {statusAktif && (
+              <button type="button" className="link" onClick={() => setStatusAktif(null)}>
+                Tampilkan semua barang
+              </button>
+            )}
             <p className="muted">
-              {cat === "all"
+              {statusAktif
+                ? `Menampilkan ${filtered.length} barang.`
+                : cat === "all"
                 ? "Segera hubungi pos satpam gedung terkait apabila mengenali barang milik Anda."
                 : `Menampilkan ${filtered.length} barang pada kategori ${active.label}.`}
             </p>

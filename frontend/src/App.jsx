@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import Home from "./pages/Home";
@@ -23,6 +23,7 @@ export default function App() {
         <Route path="/riwayat" element={<History />} />
         <Route path="/vqa" element={<Vqa />} />
         <Route path="/profil" element={<Profile />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
   );

@@ -23,7 +23,7 @@ const tabs = [
 ];
 
 export default function History() {
-  const { laporanSaya: reports, fetchReports } = useReports();
+  const { laporanSaya: reports, fetchReports, tandaiDibaca } = useReports();
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -33,6 +33,11 @@ export default function History() {
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
   const targetId = searchParams.get("id");
+  // Membuka Riwayat berarti semua laporan sudah dilihat
+  useEffect(() => {
+    tandaiDibaca();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reports]);
 
   useEffect(() => {
     if (!targetId) {

@@ -48,7 +48,7 @@ export default function Hero({ query = "", onQueryChange = () => {} }) {
   const handleScanClick = () => {
     if (scanning) return;
     // Di HP tampilkan pilihan file atau kamera; di laptop langsung pilih file
-    if (window.matchMedia("(pointer: coarse)").matches) setPilihSumber((v) => !v);
+    if (window.matchMedia("(pointer: coarse)").matches) setPilihSumber(true);
     else fileInputRef.current?.click();
   };
 
@@ -169,14 +169,31 @@ export default function Hero({ query = "", onQueryChange = () => {} }) {
         style={{ display: "none" }}
       />
 
-      {pilihSumber && !scanning && (
-        <div style={{ display: "flex", justifyContent: "center", gap: "0.6rem", marginTop: "0.75rem" }}>
-          <button type="button" className="btn-outline" onClick={() => fileInputRef.current?.click()}>
-            <Upload size={15} /> Pilih File
-          </button>
-          <button type="button" className="btn-outline" onClick={() => cameraInputRef.current?.click()}>
-            <Camera size={15} /> Kamera
-          </button>
+{pilihSumber && !scanning && (
+        <div className="modal-overlay" onClick={() => setPilihSumber(false)}>
+          <div className="modal pilih-sumber" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <div>
+                <span className="modal-eyebrow">SCAN BARANG</span>
+                <h3>Ambil foto dari mana?</h3>
+              </div>
+              <button type="button" className="icon-btn" onClick={() => setPilihSumber(false)} aria-label="Tutup">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="pilih-sumber-opsi">
+              <button type="button" onClick={() => fileInputRef.current?.click()}>
+                <Upload size={26} />
+                <strong>Pilih File</strong>
+                <span>Dari galeri</span>
+              </button>
+              <button type="button" onClick={() => cameraInputRef.current?.click()}>
+                <Camera size={26} />
+                <strong>Kamera</strong>
+                <span>Foto sekarang</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
       {scanning && (
