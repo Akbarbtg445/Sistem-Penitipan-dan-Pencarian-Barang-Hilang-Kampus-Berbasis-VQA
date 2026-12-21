@@ -13,6 +13,7 @@ export default function ItemCard({ item }) {
 
   const status = String(item.status || "").toUpperCase();
   const selesai = status === "DIKEMBALIKAN" || status === "DIAMBIL";
+  const milikSendiri = !!user?.email && item.reporterEmail === user.email;
 
   const handleClaim = async (e) => {
     e.preventDefault();
@@ -78,7 +79,8 @@ export default function ItemCard({ item }) {
             </span>
             <button
               className="btn-primary btn-sm"
-              disabled={selesai}
+              disabled={selesai || milikSendiri}
+              title={milikSendiri ? "Ini barang temuan yang kamu laporkan" : undefined}
               onClick={() => {
                 setClaimed(false);
                 setBukti("");

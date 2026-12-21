@@ -6,7 +6,7 @@ const {
 async function ambilBarang(id_temuan) {
   const { data, error } = await supabase
     .from('barang_temuan')
-    .select('id_temuan, status_barang')
+    .select('id_temuan, status_barang, email_penemu')
     .eq('id_temuan', id_temuan)
     .maybeSingle();
   if (error) throw error;
@@ -21,7 +21,10 @@ async function ambilBarang(id_temuan) {
 exports.ajukanKlaim = async (req, res) => {
   try {
     const klaim = validasiKlaim(req.body);
-    await ambilBarang(klaim.id_temuan);
+    const barang = await ambilBarang(klaim.id_temuan);
+    if (String(barang.email_penemu || '').toLowerCase() === klaim.email_pengklaim) {
+      throw new ErrorPermintaan('Kamu yang melaporkan temuan ini, jadi tidak bisa mengklaimnya.', 409);
+    }
 
     const { data: klaimLama, error: cekError } = await supabase
       .from('klaim_barang')
