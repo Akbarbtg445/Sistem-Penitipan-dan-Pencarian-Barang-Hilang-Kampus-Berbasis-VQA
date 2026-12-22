@@ -36,6 +36,7 @@ export default function History() {
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
   const targetId = searchParams.get("id");
+  const chatDibuka = searchParams.get("chat");
 
   // Membuka Riwayat berarti semua laporan sudah dilihat
   useEffect(() => {
@@ -349,9 +350,9 @@ export default function History() {
                         <KontakOrang
                           peran={`Pengklaim · ${k.status}`}
                           nama={k.nama_pengklaim}
-                          email={k.email_pengklaim}
-                          noWa={k.no_wa_pengklaim}
+                          idKlaim={k.id_klaim}
                           barang={selectedReport.title}
+                          bukaOtomatis={String(chatDibuka) === String(k.id_klaim)}
                         />
                         <div className="klaim-bukti">
                           <span className="muted small">Bukti kepemilikan yang ditulis:</span>

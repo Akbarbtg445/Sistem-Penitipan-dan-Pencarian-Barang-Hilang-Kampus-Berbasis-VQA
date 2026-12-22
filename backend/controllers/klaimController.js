@@ -3,8 +3,7 @@ const {
   ErrorPermintaan, STATUS_KLAIM, STATUS_SELESAI, cekEmailKampus, cekId, kirimError, validasiKlaim,
 } = require('../utils/validasi');
 const { ambilProfilBanyak } = require('./profilController');
-
-const MASIH_DIBAWA = 'Masih dibawa pelapor';
+const { namaDariEmail, pesanTerakhir } = require('./pesanController');
 
 async function ambilBarang(id_temuan) {
   const { data, error } = await supabase
@@ -96,10 +95,12 @@ exports.klaimSaya = async (req, res) => {
 
     const barang = new Map([...(temuanSaya || []), ...(barangLain || [])].map((b) => [b.id_temuan, b]));
     const klaimMasuk = (resMasuk.data || []).filter((k) => k.email_pengklaim !== email);
-    const profil = await ambilProfilBanyak([
-      ...klaimMasuk.map((k) => k.email_pengklaim),
-      ...(barangLain || []).map((b) => b.email_penemu),
-    ]);
+    const profil = await ambilProfilBanyak((barangLain || []).map((b) => b.email_penemu));
+    const pesan = await pesanTerakhir([...klaimMasuk, ...(resKeluar.data || [])].map((k) => k.id_klaim));
+    const ringkasPesan = (k) => {
+      const p = pesan.get(String(k.id_klaim));
+      return p ? { dari_saya: p.pengirim === email, isi: p.isi, dibuat: p.dibuat } : null;
+    };
 
     const rapikan = (k) => ({
       id_klaim: k.id_klaim,
@@ -114,24 +115,22 @@ exports.klaimSaya = async (req, res) => {
     res.status(200).json({
       status: 'success',
       data: {
-        // Penemu melihat kontak & bukti dari orang yang mengklaim barangnya
+        // Penemu melihat nama & bukti dari orang yang mengklaim barangnya.
+        // Email dan nomor WhatsApp tidak dikirim: komunikasi lewat chat SITIPU.
         masuk: klaimMasuk.map((k) => ({
           ...rapikan(k),
-          email_pengklaim: k.email_pengklaim,
-          no_wa_pengklaim: profil.get(k.email_pengklaim)?.no_wa || '',
           bukti_kepemilikan: k.bukti_kepemilikan || '',
+          pesan_terakhir: ringkasPesan(k),
         })),
-        // Pengklaim melihat kontak penemu hanya kalau barang masih dibawa penemunya
+        // Pengklaim melihat nama penemu (tanpa kontak pribadi) dan lokasi barang
         keluar: (resKeluar.data || []).map((k) => {
           const b = barang.get(k.id_temuan) || {};
-          const dibawa = b.pos_penyimpanan === MASIH_DIBAWA;
-          const p = dibawa ? profil.get(String(b.email_penemu || '').toLowerCase()) : null;
+          const emailPenemu = String(b.email_penemu || '').toLowerCase();
           return {
             ...rapikan(k),
             lokasi_barang: b.pos_penyimpanan || '',
-            penemu: dibawa
-              ? { nama: p?.nama || '', email: b.email_penemu || '', no_wa: p?.no_wa || '' }
-              : null,
+            nama_penemu: profil.get(emailPenemu)?.nama || namaDariEmail(emailPenemu),
+            pesan_terakhir: ringkasPesan(k),
           };
         }),
       },

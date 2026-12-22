@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { MapPin, Building2, Clock, Package, X, Send, CheckCircle2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useNotif } from "../context/NotifContext";
@@ -25,6 +25,7 @@ export default function ItemCard({ item }) {
 
   // Dibuka dari notifikasi klaim: langsung tampilkan status klaim barang ini
   const dariNotif = searchParams.get("klaim") === String(item.id);
+  const bukaChat = dariNotif && searchParams.get("chat") === "1";
   useEffect(() => {
     if (dariNotif && klaimku) setLihatStatus(true);
   }, [dariNotif, klaimku]);
@@ -70,7 +71,9 @@ export default function ItemCard({ item }) {
               <Package size={40} />
             </div>
           )}
-          <span className="tag tag-yellow">{selesai ? "Sudah Dikembalikan" : "Menunggu Pengambilan"}</span>
+          <span className="tag tag-yellow">
+            {selesai ? "Sudah Dikembalikan" : item.adaKlaim ? "Sedang Diklaim" : "Menunggu Pengambilan"}
+          </span>
           {status === "TERVERIFIKASI" && <span className="tag tag-green">Terverifikasi Satpam</span>}
         </div>
 
@@ -124,8 +127,8 @@ export default function ItemCard({ item }) {
                   <p>
                     Bukti kepemilikan untuk <strong>{item.title}</strong> telah
                     dicatat. Barang ini masih dibawa penemunya. Tekan tombol{" "}
-                    <strong>Lihat Status Klaim</strong> untuk menghubungi penemu lewat
-                    WhatsApp atau email, lalu janjian serah terima dengan membawa KTM.
+                    <strong>Lihat Status Klaim</strong> untuk mengirim pesan ke penemu,
+                    lalu janjian serah terima dengan membawa KTM.
                   </p>
                 ) : (
                   <p>
@@ -134,10 +137,6 @@ export default function ItemCard({ item }) {
                     untuk verifikasi petugas.
                   </p>
                 )}
-                <p className="muted small">
-                  Pastikan nomor WhatsApp-mu sudah diisi di <Link to="/profil">Profil</Link> supaya
-                  penemu atau petugas bisa menghubungimu.
-                </p>
                 <button className="btn-primary" onClick={() => setOpenClaim(false)}>
                   Tutup
                 </button>
@@ -215,26 +214,22 @@ export default function ItemCard({ item }) {
               <p>
                 Status klaimmu: <strong>{klaimku.barang_selesai && klaimku.status !== "DISETUJUI" ? "BARANG SUDAH DIAMBIL" : klaimku.status}</strong>
               </p>
-              {klaimku.penemu ? (
-                <>
-                  <p className="muted small">
-                    Barang ini masih dibawa penemunya. Hubungi penemu untuk janjian
-                    bertemu, dan tunjukkan KTM saat serah terima.
-                  </p>
-                  <KontakOrang
-                    peran="Penemu barang"
-                    nama={klaimku.penemu.nama}
-                    email={klaimku.penemu.email}
-                    noWa={klaimku.penemu.no_wa}
-                    barang={item.title}
-                  />
-                </>
-              ) : (
-                <p className="muted small">
-                  Barang disimpan di <strong>{klaimku.lokasi_barang || item.pickupAt}</strong>. Bawa KTM asli
-                  ke pos tersebut untuk verifikasi petugas.
-                </p>
-              )}
+              <p className="muted small">
+                {(klaimku.lokasi_barang || item.pickupAt) === MASIH_DIBAWA ? (
+                  <>Barang ini masih dibawa penemunya. Kirim pesan ke penemu untuk janjian
+                  serah terima, dan tunjukkan KTM saat bertemu.</>
+                ) : (
+                  <>Barang disimpan di <strong>{klaimku.lokasi_barang || item.pickupAt}</strong>. Bawa KTM
+                  asli ke pos tersebut. Kamu juga bisa mengirim pesan ke penemu.</>
+                )}
+              </p>
+              <KontakOrang
+                peran="Penemu barang"
+                nama={klaimku.nama_penemu || "Penemu"}
+                idKlaim={klaimku.id_klaim}
+                barang={item.title}
+                bukaOtomatis={bukaChat}
+              />
             </div>
             <div className="modal-foot">
               <button type="button" className="btn-cancel" onClick={() => setLihatStatus(false)}>Tutup</button>

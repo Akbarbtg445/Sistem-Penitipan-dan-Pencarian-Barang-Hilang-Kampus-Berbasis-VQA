@@ -6,6 +6,7 @@ const klaimRoutes = require('./routes/klaimRoutes');
 const laporanRoutes = require('./routes/laporanRoutes');
 const vqaRoutes = require('./routes/vqaRoutes');
 const profilRoutes = require('./routes/profilRoutes');
+const pesanRoutes = require('./routes/pesanRoutes');
 
 const { ErrorPermintaan, kirimError } = require('./utils/validasi');
 
@@ -19,6 +20,7 @@ app.use('/api/klaim', klaimRoutes);
 app.use('/api/laporan', laporanRoutes);
 app.use('/api/vqa', vqaRoutes);
 app.use('/api/profil', profilRoutes);
+app.use('/api/pesan', pesanRoutes);
 
 app.use('/api', (req, res) => {
   res.status(404).json({ status: 'error', message: 'Endpoint tidak ditemukan.' });

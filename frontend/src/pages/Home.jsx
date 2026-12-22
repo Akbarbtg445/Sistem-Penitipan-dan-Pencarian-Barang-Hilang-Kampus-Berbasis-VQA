@@ -42,7 +42,11 @@ export default function Home() {
       `${i.title} ${i.description} ${i.foundAt} ${i.category}`
         .toLowerCase()
         .includes(q);
-    const okStatus = !statusAktif || filterStatus[statusAktif](i);
+    // Tampilan awal beranda hanya berisi barang yang masih menunggu pemilik.
+    // Barang yang sedang diklaim atau sudah dikembalikan tetap ada di Daftar Temuan.
+    const okStatus = statusAktif
+      ? filterStatus[statusAktif](i)
+      : !i.adaKlaim && !["DIAMBIL", "SELESAI", "DIKEMBALIKAN"].includes(String(i.status || "").toUpperCase());
     return okCat && okQuery && okStatus;
   });
 
