@@ -67,10 +67,10 @@ export default function Profile() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const salah = { phone: cekHp(form.phone), email: cekEmailKampus(form.email) };
+    const salah = { phone: form.phone.trim() ? cekHp(form.phone) : "", email: cekEmailKampus(form.email) };
     setErr(salah);
     if (salah.phone || salah.email) return;
-    const bersih = { ...form, phone: normalisasiHp(form.phone), email: form.email.trim().toLowerCase() };
+    const bersih = { ...form, phone: form.phone.trim() ? normalisasiHp(form.phone) : "", email: form.email.trim().toLowerCase() };
     setForm(bersih);
     setSaved(bersih);
     setEditing(false);
@@ -78,6 +78,10 @@ export default function Profile() {
       localStorage.setItem(kunciProfil, JSON.stringify({ phone: bersih.phone }));
     } catch {
       /* penyimpanan browser tidak tersedia */
+    }
+    if (!bersih.phone) {
+      setPesanSimpan("Profil tersimpan.");
+      return;
     }
     try {
       const res = await fetch("/api/profil", {
@@ -135,7 +139,7 @@ export default function Profile() {
             <div className="p-field">
               <div className="p-label-row">
                 <label htmlFor="phone">
-                  Nomor WhatsApp Aktif <span className="req">*</span>
+                  Nomor WhatsApp <span className="muted small">(opsional)</span>
                 </label>
                 {hasPhone ? (
                   <span className="p-badge p-badge-green">Tersimpan</span>
@@ -153,15 +157,14 @@ export default function Profile() {
                   onChange={handleChange}
                   readOnly={!editing}
                   placeholder="Belum diisi, contoh: +62 812-xxxx-xxxx"
-                  required
                 />
               </div>
               {err.phone && <div className="ferror" role="alert">{err.phone}</div>}
               {pesanSimpan && !editing && <div className="muted small" role="status">{pesanSimpan}</div>}
               <small>
                 {hasPhone
-                  ? "Nomor ini ditampilkan ke penemu / pengklaim saat ada klaim barang, supaya bisa janjian serah terima."
-                  : "Isi nomor WhatsApp supaya penemu atau pengklaim bisa menghubungimu."}
+                  ? "Nomor ini hanya untuk petugas dan tidak ditampilkan ke pengguna lain."
+                  : "Opsional. Nomor ini hanya untuk petugas dan tidak ditampilkan ke pengguna lain."}
               </small>
             </div>
 
@@ -189,9 +192,8 @@ export default function Profile() {
 
             <div className="p-check-box">
               <p>
-                <Lock size={12} /> Notifikasi laporan dan klaim muncul di ikon lonceng
-                saat kamu membuka web. Nomor WhatsApp hanya terlihat oleh orang yang
-                terlibat klaim barangmu.
+                <Lock size={12} /> Penemu dan pengklaim berkomunikasi lewat chat di dalam
+                SITIPU, jadi email dan nomor WhatsApp-mu tidak terlihat oleh mereka.
               </p>
             </div>
 

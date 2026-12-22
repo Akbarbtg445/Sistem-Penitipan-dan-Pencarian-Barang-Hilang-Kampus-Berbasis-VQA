@@ -113,6 +113,13 @@ exports.ambilLaporan = async (req, res) => {
     if (resTemuan.error) throw resTemuan.error;
     if (resHilang.error) throw resHilang.error;
 
+    // Barang yang sedang diklaim tidak ditampilkan di beranda (tetap ada di Daftar Temuan)
+    const { data: klaimAktif } = await supabase
+      .from('klaim_barang')
+      .select('id_temuan')
+      .in('status_klaim', ['DIAJUKAN', 'DIPROSES', 'DISETUJUI']);
+    const sedangDiklaim = new Set((klaimAktif || []).map((k) => k.id_temuan));
+
     const formattedTemuan = (resTemuan.data || []).map((item) => ({
       id: item.id_temuan,
       type: 'found',
@@ -127,6 +134,7 @@ exports.ambilLaporan = async (req, res) => {
       time: item.waktu_ditemukan ? String(item.waktu_ditemukan).slice(11, 16) : '-',
       image: item.foto_barang || '',
       reporterEmail: item.email_penemu || '-',
+      adaKlaim: sedangDiklaim.has(item.id_temuan),
       // Data lama berstatus MENUNGGU_VERIFIKASI ditampilkan sebagai TERSEDIA.
       status: !item.status_barang || item.status_barang === 'MENUNGGU_VERIFIKASI' ? 'TERSEDIA' : item.status_barang,
       tone: STATUS_SELESAI.includes(item.status_barang) ? 'green' : 'yellow',

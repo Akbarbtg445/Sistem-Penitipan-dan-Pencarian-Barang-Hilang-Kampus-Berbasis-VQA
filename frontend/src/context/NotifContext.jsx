@@ -27,7 +27,8 @@ const TEKS_KLAIM_SAYA = {
 // 4. Status klaim yang diajukan pengguna
 // 5. Ada laporan kehilangan orang lain yang mirip dengan barang temuan pengguna
 // 6. Laporan pengguna yang baru dibuat (7 hari terakhir) sudah tampil di web
-function buatNotifikasi(laporanSaya, reports, klaim) {
+// 7. Pesan chat baru dari penemu / pengklaim yang belum dibaca
+function buatNotifikasi(laporanSaya, reports, klaim, adaPesanBaru) {
   const hasil = [];
 
   laporanSaya
@@ -136,6 +137,21 @@ function buatNotifikasi(laporanSaya, reports, klaim) {
     });
   });
 
+  const notifPesan = (k, lawan, to) => {
+    if (!adaPesanBaru(k)) return;
+    const isi = k.pesan_terakhir.isi;
+    hasil.push({
+      id: `pesan:${k.id_klaim}:${k.pesan_terakhir.dibuat}`,
+      label: "Pesan",
+      title: `Pesan baru dari ${lawan}`,
+      body: `${k.nama_barang}: "${isi.length > 80 ? `${isi.slice(0, 80)}...` : isi}"`,
+      time: jamWIB(k.pesan_terakhir.dibuat),
+      to,
+    });
+  };
+  klaim.masuk.forEach((k) => notifPesan(k, k.nama_pengklaim, `/riwayat?id=${k.id_temuan}&chat=${k.id_klaim}`));
+  klaim.keluar.forEach((k) => notifPesan(k, k.nama_penemu || "penemu", `/daftar-temuan?klaim=${k.id_temuan}&chat=1`));
+
   return hasil.sort((a, b) => String(b.time).localeCompare(String(a.time))).slice(0, 20);
 }
 
@@ -174,6 +190,43 @@ export function NotifProvider({ children }) {
     };
   }, [muatKlaim]);
 
+  // Pesan chat terakhir yang sudah dibaca, per klaim: { id_klaim: waktu pesan }
+  const kunciChat = `chat-dibaca:${email}`;
+  const [chatDibaca, setChatDibaca] = useState({});
+  useEffect(() => {
+    try {
+      setChatDibaca(JSON.parse(localStorage.getItem(kunciChat)) || {});
+    } catch {
+      setChatDibaca({});
+    }
+  }, [kunciChat]);
+
+  const tandaiChatDibaca = useCallback(
+    (idKlaim, dibuat) => {
+      setChatDibaca((lama) => {
+        if (String(lama[idKlaim] || "") >= String(dibuat || "")) return lama;
+        const baru = { ...lama, [idKlaim]: dibuat };
+        try {
+          localStorage.setItem(kunciChat, JSON.stringify(baru));
+        } catch {
+          /* penyimpanan browser tidak tersedia */
+        }
+        return baru;
+      });
+    },
+    [kunciChat]
+  );
+
+  const adaPesanBaru = useCallback(
+    (k) =>
+      !!k.pesan_terakhir &&
+      !k.pesan_terakhir.dari_saya &&
+      String(k.pesan_terakhir.dibuat) > String(chatDibaca[k.id_klaim] || ""),
+    [chatDibaca]
+  );
+  const chatBelumDibaca = (idKlaim) =>
+    [...klaim.masuk, ...klaim.keluar].some((k) => String(k.id_klaim) === String(idKlaim) && adaPesanBaru(k));
+
   // Status dibaca/dihapus disimpan per akun supaya tidak muncul lagi setelah refresh
   const kunci = `notif:${email}`;
   const [simpanan, setSimpanan] = useState({ dibaca: [], dihapus: [] });
@@ -196,10 +249,10 @@ export function NotifProvider({ children }) {
 
   const notifs = useMemo(
     () =>
-      buatNotifikasi(laporanSaya, reports, klaim)
+      buatNotifikasi(laporanSaya, reports, klaim, adaPesanBaru)
         .filter((n) => !simpanan.dihapus.includes(n.id))
         .map((n) => ({ ...n, read: simpanan.dibaca.includes(n.id) })),
-    [laporanSaya, reports, klaim, simpanan]
+    [laporanSaya, reports, klaim, simpanan, adaPesanBaru]
   );
 
   // Barang yang klaimnya masih berjalan, supaya tombol klaim tidak bisa ditekan dua kali
@@ -228,7 +281,7 @@ export function NotifProvider({ children }) {
     simpan({ ...simpanan, dihapus: [...new Set([...simpanan.dihapus, ...notifs.map((n) => n.id)])] });
 
   return (
-    <NotifContext.Provider value={{ notifs, unread, markRead, markAllRead, remove, clearAll, klaim, klaimAktif, klaimPerBarang, muatKlaim }}>
+    <NotifContext.Provider value={{ notifs, unread, markRead, markAllRead, remove, clearAll, klaim, klaimAktif, klaimPerBarang, muatKlaim, chatBelumDibaca, tandaiChatDibaca }}>
       {children}
     </NotifContext.Provider>
   );
